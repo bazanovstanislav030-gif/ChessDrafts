@@ -2,43 +2,36 @@ name: Build iOS IPA
 
 on:
   push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: macos-14
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
       - name: Prepare www
         run: |
           mkdir -p www
           cp index.html www/index.html
-          [ -f bg.png ] && cp bg.png www/bg.png || true
+          if [ -f bg.png ]; then cp bg.png www/bg.png; fi
 
-      - name: Setup Capacitor
+      - name: Build iOS
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/ios
           npx cap init "Chess Drafts" com.bazanovstanislav.chessdrafts --web-dir=www
           npx cap add ios
           npx cap sync ios
-
-      - name: Build Unsigned Archive
-        run: |
           cd ios/App
-          xcodebuild clean archive \
-            -workspace App.xcworkspace \
-            -scheme App \
-            -configuration Release \
-            -archivePath $PWD/build/App.xcarchive \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+          xcodebuild clean archive -workspace App.xcworkspace -scheme App -configuration Release -archivePath $PWD/build/App.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
 
       - name: Package IPA
         run: |
