@@ -8,7 +8,6 @@ on:
 jobs:
   build:
     runs-on: macos-15-intel
-
     env:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
@@ -20,7 +19,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '20'
 
       - name: Prepare www
         run: |
@@ -33,30 +32,19 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/ios
-          npx cap init "Chess Drafts" com.bazanovstanislav.chessdrafts --web-dir=www
+          npx cap init "ChessDrafts" com.chessdrafts.app --web-dir=www
           npx cap add ios
           npx cap sync ios
           cd ios/App
-          if [ ! -d "App.xcworkspace" ]; then
-            pod install --repo-update
-          fi
-          xcodebuild clean archive \
-            -workspace App.xcworkspace \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -archivePath $PWD/build/App.xcarchive \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+          xcodebuild clean archive -workspace App.xcworkspace -scheme App -configuration Release -archivePath $PWD/build/App.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
 
       - name: Package IPA
         run: |
-          cd ios/App/build/App.xcarchive/Products/Applications
-          mkdir -p Payload
-          mv App.app Payload/
-          zip -r ../../../ChessDrafts.ipa Payload
+          cd ios/App
+          mkdir -p build/Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build
+          zip -r ChessDrafts.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
