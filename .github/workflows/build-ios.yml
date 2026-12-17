@@ -1,0 +1,53 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare www
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          [ -f bg.png ] && cp bg.png www/bg.png || true
+
+      - name: Setup Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init "Chess Drafts" com.bazanovstanislav.chessdrafts --web-dir=www
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Build Unsigned Archive
+        run: |
+          cd ios/App
+          xcodebuild clean archive \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -archivePath $PWD/build/App.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          cd ios/App/build/App.xcarchive/Products/Applications
+          mkdir -p Payload
+          mv App.app Payload/
+          zip -r ../../ChessDrafts.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChessDrafts-ipa
+          path: ios/App/build/ChessDrafts.ipa
