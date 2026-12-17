@@ -1,0 +1,2878 @@
+<!DOCTYPE HTML>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Chess Drafts</title>
+    <style>
+      html { overscroll-behavior: none; }
+        body { 
+    background-color: #2c2c2c; color: white; font-family: sans-serif; 
+    display: flex; flex-direction: column; align-items: center; 
+    margin: 0; padding-top: 5px; user-select: none; height: 100vh; overflow: hidden;
+    overscroll-behavior: none;
+        }
+        
+        /* --- ГЛАВНОЕ МЕНЮ --- */
+        #main-menu { 
+            display: flex; flex-direction: column; align-items: center; 
+            height: 100vh; width: 100vw; 
+            background: #111 url('bg.png') no-repeat center bottom;
+            background-size: cover;
+            position: absolute; top: 0; left: 0; z-index: 1000; 
+            padding-top: 15vh; box-sizing: border-box;
+            overflow: hidden;
+          touch-action: none;
+        }
+      /* --- ВТОРОЙ ЭКРАН (ЛИДЕРБОРД) --- */
+#leaderboard-screen {
+    position: absolute; top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: #111 url('bg.png') no-repeat center bottom;
+    background-size: cover;
+    z-index: 1000;
+    display: none; flex-direction: column; align-items: center;
+    padding-top: 90px; box-sizing: border-box;
+    overflow: hidden;
+    touch-action: none;
+}
+#leaderboard-screen.visible {
+    display: flex;
+}
+#leaderboard-screen.visible {
+    transform: translateX(0);
+}
+#lb-profile-header {
+    position: absolute; top: 20px; left: 15px;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(0,0,0,0.7); border: 2px solid #e8a300;
+    border-radius: 20px; padding: 6px 14px 6px 8px;
+    cursor: pointer; z-index: 1005; box-shadow: 0 0 10px rgba(232,163,0,0.3);
+}
+#lb-avatar { font-size: 26px; }
+#lb-nickname { font-size: 16px; color: #fff; font-weight: bold; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        h1 { font-size: 48px; margin-bottom: 30px; text-align: center; text-shadow: 0 0 10px #000, 0 0 20px #000; font-weight: 900; letter-spacing: 2px;}
+        
+        .play-btn { 
+            font-size: 18px; font-weight: bold; padding: 12px 20px; margin-bottom: 15px; 
+            background-color: #e8a300; color: #111; border: none; border-radius: 25px; 
+            cursor: pointer; box-shadow: 0 5px 0 #b37d00; transition: transform 0.1s, box-shadow 0.1s; 
+            width: 240px; text-align: center; touch-action: manipulation;
+        }
+        .play-btn:active { transform: translateY(5px); box-shadow: 0 0 0 #b37d00; }
+        .play-btn.secondary { background-color: #555; box-shadow: 0 5px 0 #333; color: white; }
+        .play-btn.secondary:active { box-shadow: 0 0 0 #333; }
+        .play-btn.legend { background-color: #8e44ad; box-shadow: 0 5px 0 #5e2c73; color: white; }
+
+        /* Контейнер для кнопки бота */
+        .bot-btn-container { display: flex; justify-content: center; margin-bottom: 15px; width: 240px; }
+        .bot-btn-container .play-btn { width: 240px; margin-bottom: 0; }
+
+        /* Верхние кнопки */
+        .top-tools { position: absolute; top: 25px; left: 15px; right: 15px; display: flex; justify-content: space-between; z-index: 1005; }
+        
+        .tool-btn {
+            background: rgba(0,0,0,0.7); border: 2px solid #e8a300;
+            color: white; padding: 6px 12px; border-radius: 20px;
+            font-size: 20px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 0 10px rgba(232,163,0,0.3); touch-action: manipulation;
+        }
+        .tool-btn span { color: #e8a300; font-weight: bold; font-size: 18px; }
+        #fire-btn { border-color: #777; box-shadow: none; }
+        #fire-btn.active { border-color: #ff5722; box-shadow: 0 0 10px rgba(255,87,34,0.5); }
+
+        /* Нижнее меню */
+#bottom-menu { position: absolute; bottom: 25px; width: 98%; display: flex; justify-content: space-between; z-index: 1005;}
+#achieve-btn, #stats-btn, #leaderboard-btn { 
+    background: rgba(0,0,0,0.8); border: 2px solid #3498db; box-shadow: 0 0 15px rgba(52,152,219,0.4); 
+    font-size: 15px; padding: 8px 5px; border-radius: 20px; flex: 1; margin: 0 3px; justify-content: center;
+}
+#stats-btn { border-color: #e74c3c; box-shadow: 0 0 15px rgba(231,76,60,0.4); }
+#achieve-btn span, #stats-btn span, #leaderboard-btn span { font-size: 13px; }
+      
+      /* Стили для Таблицы Лидеров */
+.lb-item { display: flex; align-items: center; padding: 10px; border-bottom: 1px solid #333; font-size: 14px; }
+.lb-item:last-child { border-bottom: none; }
+.lb-item.me { background-color: rgba(232,163,0,0.15); border-left: 4px solid #e8a300; }
+.lb-rank { width: 35px; color: #888; font-weight: bold; text-align: center; }
+.lb-avatar { font-size: 20px; width: 30px; text-align: center; margin-right: 10px;}
+.lb-name { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-cups { width: 70px; text-align: right; color: #e8a300; font-weight: bold; }
+
+.rank-1 { background: linear-gradient(90deg, rgba(255,215,0,0.2), transparent); color: gold; }
+.rank-2 { background: linear-gradient(90deg, rgba(192,192,192,0.2), transparent); color: silver; }
+.rank-3 { background: linear-gradient(90deg, rgba(205,127,50,0.2), transparent); color: #cd7f32; }
+      
+        /* --- МОДАЛЬНЫЕ ОКНА --- */
+        .modal-overlay {
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; width: 100vw; background: rgba(0,0,0,0.95);
+            position: absolute; top: 0; left: 0; z-index: 1001;
+        }
+        .modal-overlay h2 { margin-bottom: 20px; text-align: center; }
+        
+        /* Экран рангов */
+        .rank-title { font-size: 28px; color: #e8a300; margin-bottom: 10px; }
+        .rank-name { font-size: 20px; margin-bottom: 30px; font-weight: bold; }
+        .progress-container { width: 85%; max-width: 400px; height: 30px; background: #333; border-radius: 15px; overflow: hidden; position: relative; border: 2px solid #555; margin-bottom: 20px; display: block; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #e8a300, #ffd700); transition: width 0.5s ease-in-out; position: absolute; top:0; left:0; }
+        .progress-divisions { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; pointer-events: none; z-index: 2; }
+        .division { flex: 1; border-right: 1px solid rgba(0,0,0,0.6); }
+        .division:last-child { border-right: none; }
+        .rank-info { font-size: 16px; color: #aaa; text-align: center; line-height: 1.5; }
+        .backstage-text { display: none; font-size: 24px; color: #ffd700; font-weight: bold; text-shadow: 0 0 10px #ffd700; margin-top: 10px; text-align: center;}
+
+        /* Контент модалок */
+        .scroll-content { width: 90%; max-width: 400px; max-height: 75vh; overflow-y: auto; background: #222; border-radius: 10px; padding: 15px; box-sizing: border-box; -webkit-overflow-scrolling: touch;
+touch-action: pan-y;}
+        .section-title { font-size: 16px; color: #e8a300; margin: 15px 0 5px 0; border-bottom: 1px solid #444; padding-bottom: 5px; }
+        .stat-row { display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 13px; color: #ccc; align-items: center; }
+        .stat-row span:last-child { font-weight: bold; color: white; }
+        .sub-stat { font-size: 11px; color: #888; padding-left: 10px; margin-bottom: 8px; }
+
+        /* Настройки */
+        .switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #e8a300; }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        /* --- ИГРА --- */
+        #game-container { display: none; flex-direction: column; align-items: center; width: 100%; position: relative; }
+        #back-btn { position: absolute; top: 5px; left: 5px; background: none; border: none; color: #aaa; font-size: 30px; cursor: pointer; padding: 5px; z-index: 100; }
+        #back-btn:active { color: white; }
+
+        .top-bar, .bottom-bar { width: 360px; display: flex; justify-content: space-between; align-items: center; padding: 2px 5px; box-sizing: border-box; font-size: 18px; height: 35px; }
+        .advantage { font-weight: bold; font-size: 14px; }
+        .adv-positive { color: #4caf50; } 
+
+        .clock { font-family: monospace; font-size: 18px; background: #111; padding: 2px 8px; border-radius: 5px; border: 1px solid #444; }
+        .clock.active { color: #fff; border-color: #e8a300; box-shadow: 0 0 10px rgba(232,163,0,0.5); }
+        .clock.inactive { color: #777; }
+
+        .board { display: grid; grid-template-columns: repeat(8, 45px); grid-template-rows: repeat(8, 45px); border: 4px solid #111; }
+        .square { width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; font-size: 38px; cursor: pointer; position: relative; }
+        .square { width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; font-size: 38px; cursor: pointer; position: relative; touch-action: none; }
+        /* --- ТЕМЫ ДОСКИ --- */
+.theme-classic .light { background-color: #f0d9b5; color: #000; }
+.theme-classic .dark { background-color: #b58863; color: #000; }
+
+.theme-green .light { background-color: #eeeed2; color: #000; }
+.theme-green .dark { background-color: #769656; color: #000; }
+
+.theme-blue .light { background-color: #dee3e6; color: #000; }
+.theme-blue .dark { background-color: #8ca2ad; color: #000; }
+
+.theme-night .light { background-color: #4a4a4a; color: #fff; }
+.theme-night .dark { background-color: #1a1a1a; color: #fff; }
+
+/* Фикс координат для ночной темы */
+.theme-night .coord-file, .theme-night .coord-rank { color: rgba(255,255,255,0.4); }
+.theme-night .dark .coord-file, .theme-night .dark .coord-rank { color: rgba(255,255,255,0.2); }
+
+      /* --- СКИНЫ ФИГУР --- */
+/* Неон */
+.skin-neon .piece-white { color: #fff; text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px #00ffff, 0 0 30px #00ffff; -webkit-text-stroke: 1px #00ffff; }
+.skin-neon .piece-black { color: #222; text-shadow: 0 0 5px #000, 0 0 10px #ff00ff, 0 0 20px #ff00ff; -webkit-text-stroke: 1px #ff00ff; }
+
+/* Дерево */
+.skin-wood .piece-white { color: #d2b48c; text-shadow: 2px 2px 2px #3e2723; -webkit-text-stroke: 1px #3e2723; }
+.skin-wood .piece-black { color: #5d4037; text-shadow: 2px 2px 2px #000; -webkit-text-stroke: 1px #000; }
+
+/* Огонь и Вода */
+.skin-elemental .piece-white { color: #00bfff; text-shadow: 0 0 8px #00bfff, 0 0 15px #1e90ff; -webkit-text-stroke: 1px #fff; }
+.skin-elemental .piece-black { color: #ff4500; text-shadow: 0 0 8px #ff4500, 0 0 15px #ff0000; -webkit-text-stroke: 1px #000; }
+
+/* Мрамор */
+.skin-marble .piece-white { color: #f8f9fa; text-shadow: 2px 2px 0px #adb5bd; -webkit-text-stroke: 1px #495057; }
+.skin-marble .piece-black { color: #343a40; text-shadow: 2px 2px 0px #6c757d; -webkit-text-stroke: 1px #f8f9fa; }
+        .piece-white { color: #ffffff; -webkit-text-stroke: 1.5px #000; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); position: relative; z-index: 5; }
+        .piece-black { color: #222222; -webkit-text-stroke: 1px #888; text-shadow: 1px 1px 2px rgba(255,255,255,0.3); position: relative; z-index: 5; }
+        .rotate-180 { transform: rotate(180deg); display: inline-block; }
+
+        .coord-file { position: absolute; bottom: 1px; right: 3px; font-size: 11px; font-weight: bold; color: rgba(0,0,0,0.5); pointer-events: none; z-index: 1; }
+        .coord-rank { position: absolute; top: 1px; left: 3px; font-size: 11px; font-weight: bold; color: rgba(0,0,0,0.5); pointer-events: none; z-index: 1; }
+        .dark .coord-file, .dark .coord-rank { color: rgba(255,255,255,0.6); }
+      /* --- ЧАСЫ ПО МСК --- */
+.msk-clock {
+    font-family: monospace;
+    font-size: 14px;
+    color: #e8a300;
+    background: rgba(0,0,0,0.7);
+    border: 1px solid #e8a300;
+    border-radius: 12px;
+    padding: 4px 10px;
+    letter-spacing: 1px;
+    text-align: center;
+    box-shadow: 0 0 8px rgba(232,163,0,0.3);
+}
+#msk-clock-main {
+    position: absolute;
+    top: 85px;
+    right: 15px;
+    z-index: 1005;
+}
+#msk-clock-lb {
+    position: absolute;
+    top: 22px;
+    right: 12px;
+    z-index: 1005;
+    font-size: 12px;
+    padding: 3px 8px;
+}
+
+        .selected { background-color: #e8a300 !important; }
+        
+        /* Точки для ходов */
+        .valid-move::after {
+            content: ''; position: absolute; width: 12px; height: 12px;
+            background: rgba(0, 0, 0, 0.4); border-radius: 50%; pointer-events: none; z-index: 1;
+        }
+        .capture-move::after {
+            content: ''; position: absolute; width: 38px; height: 38px;
+            background: rgba(0, 0, 0, 0.2); border-radius: 50%;
+            border: 3px solid rgba(0, 0, 0, 0.3); pointer-events: none; z-index: 1;
+        }
+
+        .in-check { background-color: #ff4d4d !important; }
+        .last-move-white { box-shadow: inset 0 0 0 4px rgba(0, 150, 255, 0.8); } 
+        .last-move-black { box-shadow: inset 0 0 0 4px rgba(255, 50, 50, 0.8); }
+        
+        @keyframes piece-pop { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+        .animate-move { animation: piece-pop 0.3s ease-in-out; }
+
+        #move-history-container { width: 360px; height: 90px; background: #1e1e1e; border: 2px solid #444; border-radius: 5px; margin-top: 5px; overflow-y: auto; font-family: monospace; font-size: 14px; color: #ddd; padding: 5px; box-sizing: border-box; }
+        .history-row { display: flex; padding: 2px 5px; }
+        .history-row:nth-child(even) { background: #252525; }
+        .history-row.active-view { background: #e8a300; color: black; font-weight: bold; }
+        .move-num { color: #888; width: 30px; }
+        
+        .move-w { width: 100px; cursor: default; display: inline-block; }
+        .move-b { width: 100px; color: #aaa; cursor: default; display: inline-block; }
+        .clickable-history { 
+            cursor: pointer; text-decoration: underline; 
+            pointer-events: auto; 
+        }
+
+        #eval-bar-container { width: 360px; margin-top: 10px; display: none; }
+        .eval-text-row { display: flex; justify-content: space-between; font-size: 12px; color:#aaa; margin-bottom: 2px; }
+        .eval-bar-bg { width: 100%; height: 15px; background: #333; border-radius: 10px; overflow: hidden; display: flex; border: 1px solid #555; }
+        #eval-bar-white { height: 100%; width: 50%; background: #fff; transition: width 1s; }
+        #eval-bar-black { height: 100%; width: 50%; background: #111; transition: width 1s; }
+
+        #draft-modal { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); background: #1e1e1e; padding: 20px; border-radius: 10px; border: 2px solid #555; text-align: center; z-index: 100; width: 80%; max-width: 300px; }
+        .options { display: flex; justify-content: center; gap: 20px; margin-top: 15px; }
+        .option-btn { font-size: 50px; padding: 10px 20px; background: #333; border: 2px solid #777; border-radius: 8px; cursor: pointer; color: white; }
+        #hand-panel { margin-top: 5px; padding: 5px; background: #1e1e1e; border-radius: 10px; border: 2px solid #555; text-align: center; min-height: 50px; width: 85%; max-width: 350px; }
+        #hand-pieces { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .hand-piece { font-size: 35px; padding: 5px; cursor: pointer; border-radius: 5px; border: 2px solid transparent; }
+        .hand-piece.selected-hand { background-color: #e8a300; color: black; border-color: #fff; }
+        
+        .confirm-box { background: #2a2a2a; border: 2px solid #e8a300; border-radius: 10px; padding: 20px; width: 80%; max-width: 300px; text-align: center; }
+        .confirm-box p { font-size: 18px; margin-bottom: 25px; line-height: 1.4; }
+        .confirm-btns { display: flex; justify-content: space-around; }
+        .confirm-btns button { padding: 10px 20px; font-size: 16px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; width: 100px; }
+        .btn-cancel { background: #555; color: white; }
+        .btn-ok { background: #e8a300; color: #111; }
+        
+        /* Превращение пешки */
+        #promotion-modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #222; padding: 20px; border-radius: 10px; border: 2px solid #e8a300; text-align: center; z-index: 2000; }
+        .promo-options { display: flex; gap: 15px; margin-top: 15px; justify-content: center; }
+        .promo-btn { font-size: 40px; width: 60px; height: 60px; background: #444; border: 2px solid #888; border-radius: 10px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+        .promo-btn:hover { background: #666; border-color: #e8a300; }
+
+        /* Всплывашка */
+        #toast-container { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); z-index: 9999; transition: top 0.3s; }
+        #toast-container.show { top: 20px; }
+        .toast { background: #27ae60; color: white; padding: 15px 25px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; border: 2px solid #2ecc71; }
+        .toast-title { font-weight: bold; font-size: 18px; margin-bottom: 5px; }
+        .toast-desc { font-size: 14px; }
+
+      /* --- ЗАМКИ НА СКИНАХ --- */
+.theme-btn, .skin-btn { position: relative; }
+.locked { opacity: 0.6; }
+.locked::after {
+    content: '🔒';
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 12px;
+    opacity: 0.9;
+}
+#daily-reward-modal, #locked-skin-modal { z-index: 1003; }
+       /* --- БАТЛ ПАСС --- */
+#battlepass-screen {
+    position: absolute; top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: #111 url('bg.png') no-repeat center bottom;
+    background-size: cover;
+    z-index: 1000;
+    display: none; flex-direction: column; align-items: center;
+    padding-top: 20px; box-sizing: border-box;
+    overflow: hidden; touch-action: pan-y;
+}
+#battlepass-screen.visible { display: flex; }
+
+.bp-header { display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; }
+.bp-progress-bar { width: 250px; height: 12px; background: #333; border-radius: 6px; overflow: hidden; margin-top: 6px; border: 1px solid #555; }
+#bp-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #e8a300, #ffd700); transition: width 0.5s; }
+.bp-tabs { display: flex; gap: 10px; margin-bottom: 10px; }
+.bp-tab { background: #333; color: #aaa; border: 2px solid #555; border-radius: 15px; padding: 6px 20px; font-size: 14px; cursor: pointer; font-weight: bold; }
+.bp-tab.active { background: #e8a300; color: #111; border-color: #e8a300; }
+
+.bp-reward-row { display: flex; align-items: center; padding: 8px 10px; border-bottom: 1px solid #333; font-size: 13px; margin-bottom: 3px; border-radius: 5px; }
+.bp-reward-row.claimed { background: rgba(76,175,80,0.15); }
+.bp-reward-row.available { background: rgba(232,163,0,0.15); }
+.bp-reward-row.locked { opacity: 0.55; }
+.bp-reward-level { font-weight: bold; color: #e8a300; width: 50px; }
+.bp-reward-desc { flex: 1; text-align: left; color: #ccc; padding-left: 8px; }
+.bp-reward-btn { background: #e8a300; color: #111; border: none; padding: 5px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
+.bp-reward-btn.claimed-btn { background: #4caf50; color: #fff; }
+
+.bp-section-title { font-size: 15px; color: #e8a300; margin: 15px 0 5px 0; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+.bp-timer { font-size: 11px; color: #aaa; font-family: monospace; }
+
+.bp-quest-card { background: #333; border-radius: 6px; padding: 8px 10px; margin-bottom: 5px; font-size: 13px; }
+.bp-quest-card.done { background: rgba(232,163,0,0.2); }
+.bp-quest-card.claimed { background: rgba(76,175,80,0.15); }
+.bp-quest-title { color: #fff; margin-bottom: 3px; }
+.bp-quest-progress { font-size: 11px; color: #aaa; margin-bottom: 3px; }
+.bp-quest-bar { height: 6px; background: #222; border-radius: 3px; overflow: hidden; margin-bottom: 5px; }
+.bp-quest-bar-fill { height: 100%; background: linear-gradient(90deg, #3498db, #2980b9); }
+.bp-quest-btn { background: #e8a300; color: #111; border: none; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; }
+.bp-quest-btn.claimed-btn { background: #4caf50; color: #fff; cursor: default; }
+.bp-week-header { font-size: 13px; color: #3498db; margin: 10px 0 5px 0; font-weight: bold; }
+.bp-week-locked { background: #222; border-radius: 6px; padding: 8px 10px; color: #666; font-size: 12px; text-align: center; margin-bottom: 5px; }
+
+/* --- НОВОГОДНИЕ СКИНЫ --- */
+.skin-newyear .piece-white { color: #ffffff; text-shadow: 0 0 8px #87ceeb, 0 0 15px #e0f0ff, 0 0 25px #fff; -webkit-text-stroke: 1.5px #4682b4; }
+.skin-newyear .piece-black { color: #1a1a1a; text-shadow: 0 0 8px #ff4500, 0 0 15px #ff0000; -webkit-text-stroke: 1px #8b0000; }
+.theme-newyear .light { background-color: #e0f0ff; color: #000; }
+.theme-newyear .dark { background-color: #8b0000; color: #fff; }
+      .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container">
+        <div class="toast">
+            <div class="toast-title" id="toast-title">Достижение!</div>
+            <div class="toast-desc" id="toast-desc">Описание</div>
+        </div>
+    </div>
+
+    <div id="main-menu">
+        <div class="top-tools">
+            <div id="trophy-btn" class="tool-btn" onclick="showRanks()">
+                🏆 <span id="cup-count">0</span>
+                <span id="main-rank-name" style="font-size: 12px; color: #ccc; margin-left: 3px;">Серебро 3</span>
+            </div>
+            <div id="fire-btn" class="tool-btn" onclick="showFireModal()">
+                🔥 <span id="combo-count" style="color: #aaa;">0</span>
+            </div>
+        </div>
+
+        <h1>Chess Drafts</h1>
+      <div class="msk-clock" id="msk-clock-main"></div>
+        
+        <button class="play-btn" onclick="showPvPMode()">Играть вживую</button>
+        
+        <div class="bot-btn-container">
+            <button id="btn-play-bot" class="play-btn secondary" onclick="showBotChoice()">Играть с ботом</button>
+        </div>
+
+        <button class="play-btn secondary" onclick="showSettings()">Настройки</button>
+<button id="daily-reward-btn" class="play-btn secondary" onclick="openDailyReward()" style="position: relative;">🎁 Ежедневная награда</button>
+      
+        <div id="bottom-menu">
+            <div id="achieve-btn" class="tool-btn" onclick="showAchievements()">
+                🏅 <span id="achieve-percent">0%</span>
+            </div>
+            <div id="stats-btn" class="tool-btn" onclick="showStats()">
+                📊 <span>Статистика</span>
+            </div>
+        </div>
+    </div>
+  <!-- ВТОРОЙ ЭКРАН: ЛИДЕРБОРД + ПРОФИЛЬ -->
+<div id="leaderboard-screen">
+    <div id="lb-profile-header" onclick="showProfile()">
+        <span id="lb-avatar">👤</span>
+        <span id="lb-nickname">Игрок</span>
+    </div>
+
+    <h2 style="margin-bottom: 15px; color: #e8a300;">Топ-100 игроков</h2>
+    <div class="scroll-content" id="leaderboard-list" style="padding: 0; width: 90%; max-height: 70vh;"></div>
+</div>
+
+<!-- ЭКРАН БАТЛ ПАССА -->
+<div id="battlepass-screen">
+    <div class="bp-header">
+        <h2 style="color:#e8a300; margin: 0; font-size: 22px;">Батл Пасс</h2>
+        <div style="font-size: 14px; color: #ccc; margin-top: 4px;">Уровень <span id="bp-level-num">0</span> / 21</div>
+        <div class="bp-progress-bar"><div id="bp-progress-fill"></div></div>
+    </div>
+    <div class="bp-tabs">
+        <button id="bp-tab-rewards" class="bp-tab active" onclick="switchBPTab('rewards')">Награды</button>
+        <button id="bp-tab-quests" class="bp-tab" onclick="switchBPTab('quests')">Квесты</button>
+    </div>
+    <div id="bp-content" class="scroll-content" style="width: 92%; max-height: 68vh; padding: 8px; box-sizing: border-box;"></div>
+</div>
+  
+  <!-- ОКНО ПРОФИЛЯ -->
+<div id="profile-modal" class="modal-overlay">
+    <button class="play-btn secondary" style="width: 100px; padding: 5px; margin-bottom: 20px; align-self: flex-start; margin-left: 20px;" onclick="closeModal('profile-modal')">← Назад</button>
+    <h2>Профиль игрока</h2>
+    <div class="scroll-content" style="text-align: center;">
+        <div id="profile-avatar-display" style="font-size: 80px; margin-bottom: 10px;">👤</div>
+        <div style="font-size: 14px; color: #aaa; margin-bottom: 20px;">Ваш ID: <span id="profile-id" style="color: #e8a300; font-weight: bold;">#000000</span></div>
+        
+        <div class="stat-row" style="margin-bottom: 10px;">
+            <span>Никнейм</span>
+            <input type="text" id="profile-nickname-input" maxlength="15" style="width: 60%; background: #333; border: 1px solid #555; color: white; padding: 5px; border-radius: 5px; font-size: 16px;">
+        </div>
+        <button class="play-btn" style="width: 100%; padding: 10px; font-size: 16px; margin-top: 10px;" onclick="saveNickname()">Сохранить никнейм</button>
+        
+        <div class="section-title" style="margin-top: 20px;">Выберите аватарку</div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px;">
+            <button class="avatar-choice" onclick="setAvatar('👤')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">👤</button>
+            <button class="avatar-choice" onclick="setAvatar('🤖')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🤖</button>
+            <button class="avatar-choice" onclick="setAvatar('🦁')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🦁</button>
+            <button class="avatar-choice" onclick="setAvatar('🐯')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🐯</button>
+            <button class="avatar-choice" onclick="setAvatar('🐺')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🐺</button>
+            <button class="avatar-choice" onclick="setAvatar('🦊')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🦊</button>
+            <button class="avatar-choice" onclick="setAvatar('👑')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">👑</button>
+            <button class="avatar-choice" onclick="setAvatar('🧙‍♂️')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🧙‍♂️</button>
+            <button class="avatar-choice" onclick="setAvatar('🕵️')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🕵️</button>
+            <button class="avatar-choice" onclick="setAvatar('🦉')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🦉</button>
+            <button class="avatar-choice" onclick="setAvatar('🐉')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🐉</button>
+            <button class="avatar-choice" onclick="setAvatar('🎩')" style="font-size: 30px; background: none; border: 2px solid #444; border-radius: 10px; padding: 5px;">🎩</button>
+        </div>
+    </div>
+</div>
+  
+    <!-- МОДАЛКИ -->
+    <div id="rank-modal" class="modal-overlay">
+        <button class="play-btn secondary" style="width: 100px; padding: 5px; margin-bottom: 20px; align-self: flex-start; margin-left: 20px;" onclick="closeModal('rank-modal')">← Назад</button>
+        <div class="rank-title" id="rank-modal-title">Ваш ранг</div>
+        <div class="rank-name" id="current-rank-name">Серебро 3</div>
+        
+        <div class="progress-container">
+            <div class="progress-fill" id="progress-fill"></div>
+            <div class="progress-divisions">
+                <div class="division"></div><div class="division"></div><div class="division"></div>
+                <div class="division"></div><div class="division"></div><div class="division"></div>
+                <div class="division"></div><div class="division"></div><div class="division"></div><div class="division"></div>
+            </div>
+        </div>
+        
+        <div class="rank-info" id="rank-modal-info">
+            Кубков: <span id="modal-cup-count">0</span> / 1000<br><br>
+            Победа: <span style="color:#4caf50" id="win-cups">+10</span><br>
+            Ничья: <span style="color:#aaa" id="draw-cups">+5</span><br>
+            Поражение: <span style="color:#f44336" id="loss-cups">-1</span>
+        </div>
+        <div class="backstage-text" id="backstage-text">Закулисье. Ты легенда брат</div>
+    </div>
+
+    <div id="fire-modal" class="modal-overlay" onclick="closeModal('fire-modal')">
+        <div class="big-fire gray" id="big-fire-icon" style="font-size:120px;">🔥</div>
+        <p style="text-align:center; max-width:80%; color:#ccc;">Чтобы продлить огонек — нужно завершить партию с ботом</p>
+    </div>
+
+    <div id="achievements-modal" class="modal-overlay">
+        <button class="play-btn secondary" style="width: 100px; padding: 5px; margin-bottom: 20px; align-self: flex-start; margin-left: 20px;" onclick="closeModal('achievements-modal')">← Назад</button>
+        <h2>Достижения</h2>
+        <div class="scroll-content" id="achieve-list"></div>
+    </div>
+
+    <div id="stats-modal" class="modal-overlay">
+        <button class="play-btn secondary" style="width: 100px; padding: 5px; margin-bottom: 20px; align-self: flex-start; margin-left: 20px;" onclick="closeModal('stats-modal')">← Назад</button>
+        <h2>Статистика</h2>
+        <div class="scroll-content" id="stats-content"></div>
+    </div>
+
+    <div id="settings-modal" class="modal-overlay">
+        <button class="play-btn secondary" style="width: 100px; padding: 5px; margin-bottom: 20px; align-self: flex-start; margin-left: 20px;" onclick="closeModal('settings-modal')">← Назад</button>
+        <h2>Настройки</h2>
+        <div class="scroll-content" style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="stat-row">
+                <span>Звуки</span>
+                <label class="switch">
+                    <input type="checkbox" id="setting-sound" onchange="toggleSetting('sound', this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="stat-row">
+                <span>Вибрация</span>
+                <label class="switch">
+                    <input type="checkbox" id="setting-vibration" onchange="toggleSetting('vibration', this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div> 
+            <div style="margin-top: 15px;">
+    <span style="display: block; margin-bottom: 10px;">Цвет доски</span>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button class="theme-btn" id="theme-classic-btn" onclick="changeTheme('classic')" style="padding: 10px; background: #f0d9b5; border: 2px solid #333; border-radius: 8px; cursor: pointer; color: #000; font-weight: bold;">Классика</button>
+        <button class="theme-btn" id="theme-green-btn" onclick="changeTheme('green')" style="padding: 10px; background: #769656; border: 2px solid #333; border-radius: 8px; cursor: pointer; color: #fff; font-weight: bold;">Зеленая</button>
+        <button class="theme-btn" id="theme-blue-btn" onclick="changeTheme('blue')" style="padding: 10px; background: #8ca2ad; border: 2px solid #333; border-radius: 8px; cursor: pointer; color: #fff; font-weight: bold;">Синяя</button>
+        <button class="theme-btn" id="theme-night-btn" onclick="changeTheme('night')" style="padding: 10px; background: #222; border: 2px solid #555; border-radius: 8px; cursor: pointer; color: #fff; font-weight: bold;">Ночная</button>
+        <button class="theme-btn" id="theme-newyear-btn" onclick="changeTheme('newyear')" style="display: none; padding: 10px; background: linear-gradient(90deg, #8b0000 50%, #e0f0ff 50%); border: 2px solid #555; border-radius: 8px; cursor: pointer; color: #fff; font-weight: bold; text-shadow: 1px 1px 2px #000;">Новогодняя</button>
+    </div>
+            <div style="margin-top: 15px; border-top: 1px solid #444; padding-top: 15px;">
+    <span style="display: block; margin-bottom: 10px;">Стиль фигур</span>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button class="skin-btn" id="skin-default-btn" onclick="changeSkin('default')" style="padding: 10px; background: #333; border: 2px solid #555; border-radius: 8px; cursor: pointer; color: #fff;">Классика</button>
+        <button class="skin-btn" id="skin-neon-btn" onclick="changeSkin('neon')" style="padding: 10px; background: #111; border: 2px solid #00ffff; border-radius: 8px; cursor: pointer; color: #00ffff; text-shadow: 0 0 5px #00ffff;">Неон</button>
+        <button class="skin-btn" id="skin-wood-btn" onclick="changeSkin('wood')" style="padding: 10px; background: #8b4513; border: 2px solid #5d4037; border-radius: 8px; cursor: pointer; color: #fff;">Дерево</button>
+        <button class="skin-btn" id="skin-elemental-btn" onclick="changeSkin('elemental')" style="padding: 10px; background: linear-gradient(90deg, #00bfff 50%, #ff4500 50%); border: 2px solid #333; border-radius: 8px; cursor: pointer; color: #fff; font-weight: bold; text-shadow: 1px 1px 2px #000;">Огонь/Вода</button>
+        <button class="skin-btn" id="skin-marble-btn" onclick="changeSkin('marble')" style="padding: 10px; background: linear-gradient(135deg, #e0e0e0 50%, #333 50%); border: 2px solid #555; border-radius: 8px; cursor: pointer; color: #fff; font-weight: bold; text-shadow: 1px 1px 2px #000;">Мрамор</button>
+        <button class="skin-btn" id="skin-newyear-btn" onclick="changeSkin('newyear')" style="display: none; padding: 10px; background: linear-gradient(135deg, #e0f0ff 50%, #8b0000 50%); border: 2px solid #555; border-radius: 8px; cursor: pointer; color: #fff; font-weight: bold; text-shadow: 1px 1px 2px #000;">Новогодний</button>
+    </div>
+            </div>
+          </div>
+        </div>
+    </div>
+
+    <div id="mode-pvp-modal" class="modal-overlay">
+        <h2>Режим игры</h2>
+        <button class="play-btn" onclick="selectMode('pvp', 'classic')">Классические шахматы</button>
+        <button class="play-btn secondary" onclick="selectMode('pvp', 'draft')">Chess Draft</button>
+        <button class="play-btn secondary" style="margin-top:20px; background:#333;" onclick="closeModal('mode-pvp-modal')">Назад</button>
+    </div>
+
+    <div id="bot-choice-modal" class="modal-overlay">
+        <h2>Выберите бота</h2>
+        <button class="play-btn" onclick="selectBotType('normal')">Обычный бот</button>
+        <button class="play-btn legend" onclick="selectBotType('legend')">Легендарный бот</button>
+        <button class="play-btn secondary" style="margin-top:20px; background:#333;" onclick="closeModal('bot-choice-modal')">Назад</button>
+    </div>
+
+    <div id="mode-bot-modal" class="modal-overlay">
+        <h2>Режим игры</h2>
+        <button class="play-btn secondary" onclick="selectMode('bot', 'classic')">Классические (без трофеев)</button>
+        <button class="play-btn" onclick="selectMode('bot', 'draft')">Chess Draft</button>
+        <button class="play-btn secondary" style="margin-top:20px; background:#333;" onclick="closeModal('mode-bot-modal')">Назад</button>
+    </div>
+
+    <div id="color-modal" class="modal-overlay">
+        <h2>Каким цветом играть?</h2>
+        <button class="play-btn" style="margin-bottom: 15px;" onclick="selectColor('w')">Белыми</button>
+        <button class="play-btn secondary" onclick="selectColor('b')">Черными</button>
+        <button class="play-btn secondary" style="margin-top: 20px; background: #333;" onclick="closeModal('color-modal')">Назад</button>
+    </div>
+
+    <div id="time-modal" class="modal-overlay">
+        <h2>Контроль времени</h2>
+        <button class="play-btn" onclick="startGame(3, 0)">3 минуты</button>
+        <button class="play-btn" onclick="startGame(5, 0)">5 минут</button>
+        <button class="play-btn" onclick="startGame(10, 0)">10 минут</button>
+        <button class="play-btn" onclick="startGame(15, 10)">15 мин + 10 сек</button>
+        <button class="play-btn secondary" onclick="startGame(0, 0)">Без времени</button>
+        <button class="play-btn secondary" style="margin-top: 20px; background: #333;" onclick="closeModal('time-modal')">Назад</button>
+    </div>
+
+    <div id="game-container">
+        <button id="back-btn" onclick="confirmExit()">⬅</button>
+        <button id="undo-btn" onclick="undoMove()" style="position: absolute; top: 5px; right: 5px; background: none; border: none; color: #e8a300; font-size: 26px; cursor: pointer; padding: 5px; z-index: 100; font-weight: bold;">↩️</button>
+        <div class="top-bar">
+            <div id="black-clock" class="clock hidden">0:00</div>
+            <span id="black-captures" style="font-size:18px;"></span>
+            <span id="black-advantage" class="advantage"></span>
+        </div>
+
+        <h3 id="status" style="margin: 2px 0; text-align: center; font-size: 14px; height: 18px;">Подготовка...</h3>
+        
+        <div class="board" id="board"></div>
+
+        <div class="bottom-bar">
+            <div id="white-clock" class="clock hidden">0:00</div>
+            <span id="white-captures" style="font-size:18px;"></span>
+            <span id="white-advantage" class="advantage"></span>
+        </div>
+
+        <div id="move-history-container">
+            <div id="move-history"></div>
+        </div>
+
+        <div id="eval-bar-container">
+            <div class="eval-text-row">
+                <span>Черные</span>
+                <span id="eval-text">0.0</span>
+                <span>Белые</span>
+            </div>
+            <div class="eval-bar-bg">
+                <div id="eval-bar-white"></div>
+                <div id="eval-bar-black"></div>
+            </div>
+        </div>
+
+        <div id="draft-modal" class="hidden">
+            <h3 id="draft-turn">Ход белых</h3>
+            <p>Раунд <span id="draft-round">1</span>/7</p>
+            <div class="options">
+                <button class="option-btn" id="btn-opt1" onclick="makeDraftChoice(0)">?</button>
+                <button class="option-btn" id="btn-opt2" onclick="makeDraftChoice(1)">?</button>
+            </div>
+        </div>
+
+        <div id="hand-panel" class="hidden">
+            <p style="margin: 0 0 5px 0; font-size: 12px;">Выберите фигуру и кликните на доску.</p>
+            <div id="hand-pieces"></div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="modal-overlay">
+        <div class="confirm-box">
+            <p id="confirm-text">Вы уверены?</p>
+            <div class="confirm-btns">
+                <!-- ИСПРАВЛЕННАЯ КНОПКА ОТМЕНА -->
+                <button class="btn-cancel" onclick="closeModal('confirm-modal'); window.pendingExitLoss = false;">Отмена</button>
+                <button class="btn-ok" onclick="executeExit()">Да</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="alert-modal" class="modal-overlay">
+        <div class="confirm-box">
+            <p id="alert-text">Ошибка</p>
+            <div class="confirm-btns" style="justify-content: center;">
+                <button class="btn-ok" onclick="closeModal('alert-modal')">ОК</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="promotion-modal">
+        <h3 style="margin-top:0; color:#e8a300;">Выберите фигуру</h3>
+        <div class="promo-options">
+            <div class="promo-btn" onclick="finishPromotion('Q')">♛</div>
+            <div class="promo-btn" onclick="finishPromotion('R')">♜</div>
+            <div class="promo-btn" onclick="finishPromotion('N')">♞</div>
+            <div class="promo-btn" onclick="finishPromotion('B')">♝</div>
+        </div>
+    </div>
+  <!-- ЕЖЕДНЕВНАЯ НАГРАДА -->
+<div id="daily-reward-modal" class="modal-overlay">
+    <div class="confirm-box" style="max-width: 340px;">
+        <h2 id="daily-reward-title">Ежедневная награда</h2>
+        <div id="daily-reward-icon" style="font-size: 60px; margin-bottom: 10px;">🎁</div>
+        <p id="daily-reward-text" style="font-size: 16px;">...</p>
+        <p id="daily-reward-timer" style="font-size: 14px; color: #aaa; margin-top: 5px;"></p>
+        <div class="confirm-btns" style="margin-top: 15px;">
+            <button class="btn-ok" id="daily-reward-claim-btn" onclick="claimDailyReward()">Получить</button>
+            <button class="btn-cancel" onclick="closeDailyRewardModal()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- СКИН НЕДОСТУПЕН -->
+<div id="locked-skin-modal" class="modal-overlay">
+    <div class="confirm-box" style="max-width: 340px;">
+        <h2>Скин недоступен</h2>
+        <p style="font-size: 16px;">Этот скин пока что вам недоступен. Заходите в игру каждый день, чтобы получить его.</p>
+        <p id="locked-skin-timer" style="font-size: 14px; color: #e8a300; margin-top: 5px;"></p>
+        <div class="confirm-btns" style="justify-content: center; margin-top: 15px;">
+            <button class="btn-ok" onclick="closeLockedSkinModal()">ОК</button>
+        </div>
+    </div>
+</div>
+<div id="bp-inactive-modal" class="modal-overlay">
+    <div class="confirm-box" style="max-width: 340px;">
+        <p id="bp-inactive-text" style="font-size: 16px;">...</p>
+        <div class="confirm-btns" style="justify-content: center; margin-top: 15px;">
+            <button class="btn-ok" onclick="closeBPInactiveModal()">ОК</button>
+        </div>
+    </div>
+</div>
+  
+    <script>
+        // --- НАСТРОЙКИ ---
+      // --- ПРОФИЛЬ ИГРОКА ---
+let playerProfile = JSON.parse(localStorage.getItem('chessProfile'));
+if (!playerProfile) {
+    // Генерируем ID из 6 символов
+    let randomId = Math.random().toString(36).substring(2, 8).toUpperCase();
+    playerProfile = { id: '#' + randomId, nickname: 'Игрок', avatar: '👤' };
+    localStorage.setItem('chessProfile', JSON.stringify(playerProfile));
+}
+
+
+
+function saveNickname() {
+  updateLbHeader();
+    let newName = document.getElementById('profile-nickname-input').value.trim();
+    if (newName.length > 0) {
+        playerProfile.nickname = newName;
+        localStorage.setItem('chessProfile', JSON.stringify(playerProfile));
+        showToast("Успех!", "Никнейм сохранен");
+    }
+}
+
+function setAvatar(emoji) {
+    playerProfile.avatar = emoji;
+    localStorage.setItem('chessProfile', JSON.stringify(playerProfile));
+    document.getElementById('profile-avatar-display').innerText = emoji;
+    updateLbHeader(); // Обновляем аватарку в шапке лидерборда
+}function showProfile() {
+    window.profileFrom = document.getElementById('leaderboard-screen').classList.contains('visible') ? 'leaderboard' : 'main';
+    if (window.profileFrom === 'main') {
+        document.getElementById('main-menu').style.display = 'none';
+    }
+    document.getElementById('profile-modal').style.display = 'flex';
+    document.getElementById('profile-id').innerText = playerProfile.id;
+    document.getElementById('profile-nickname-input').value = playerProfile.nickname;
+    document.getElementById('profile-avatar-display').innerText = playerProfile.avatar;
+}
+      
+ let appSettings = { sound: true, vibration: true, boardTheme: 'classic', pieceSkin: 'default' };
+        try {
+            let s = JSON.parse(localStorage.getItem('chessAppSettings'));
+            if (s) appSettings = Object.assign(appSettings, s);
+        } catch(e) {}
+// --- ЕЖЕДНЕВНЫЕ НАГРАДЫ ---
+const dailyRewardsList = [
+    { day: 1, type: 'skin', key: 'wood', name: 'Деревянные фигуры', icon: '🪵' },
+    { day: 2, type: 'theme', key: 'night', name: 'Ночная доска', icon: '🌙' },
+    { day: 3, type: 'skin', key: 'neon', name: 'Неоновые фигуры', icon: '💡' },
+    { day: 4, type: 'theme', key: 'green', name: 'Зелёная доска', icon: '🌿' },
+    { day: 5, type: 'skin', key: 'elemental', name: 'Огонь и Вода', icon: '🔥💧' },
+    { day: 6, type: 'theme', key: 'blue', name: 'Синяя доска', icon: '🔷' },
+    { day: 7, type: 'skin', key: 'marble', name: 'Мраморные фигуры', icon: '🏛️' }
+];
+
+let dailyRewards = {
+    nextDay: 1,
+    lastClaimAt: 0,
+    completed: false,
+    unlockedThemes: ['classic'],
+    unlockedSkins: ['default']
+};
+
+try {
+    const savedDR = JSON.parse(localStorage.getItem('chessDailyRewards'));
+    if (savedDR && typeof savedDR === 'object') {
+        dailyRewards.nextDay = savedDR.nextDay || 1;
+        dailyRewards.lastClaimAt = savedDR.lastClaimAt || 0;
+        dailyRewards.completed = !!savedDR.completed;
+        if (Array.isArray(savedDR.unlockedThemes)) dailyRewards.unlockedThemes = savedDR.unlockedThemes;
+        if (Array.isArray(savedDR.unlockedSkins)) dailyRewards.unlockedSkins = savedDR.unlockedSkins;
+    }
+} catch(e) {}
+
+if (!dailyRewards.unlockedThemes.includes('classic')) dailyRewards.unlockedThemes.push('classic');
+if (!dailyRewards.unlockedSkins.includes('default')) dailyRewards.unlockedSkins.push('default');
+
+// Сохраняем уже выбранные скины (для старых пользователей)
+if (appSettings.boardTheme && !dailyRewards.unlockedThemes.includes(appSettings.boardTheme)) dailyRewards.unlockedThemes.push(appSettings.boardTheme);
+if (appSettings.pieceSkin && !dailyRewards.unlockedSkins.includes(appSettings.pieceSkin)) dailyRewards.unlockedSkins.push(appSettings.pieceSkin);
+
+function saveDailyRewards() {
+    try { localStorage.setItem('chessDailyRewards', JSON.stringify(dailyRewards)); } catch(e) {}
+}
+saveDailyRewards();
+
+const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+function canClaimDaily() {
+    if (dailyRewards.completed) return false;
+    if (dailyRewards.lastClaimAt === 0) return true;
+    return (Date.now() - dailyRewards.lastClaimAt) >= COOLDOWN_MS;
+}
+
+function timeUntilNextReward() {
+    if (dailyRewards.completed) return 0;
+    if (dailyRewards.lastClaimAt === 0) return 0;
+    return Math.max(0, dailyRewards.lastClaimAt + COOLDOWN_MS - Date.now());
+}
+
+function formatTimeLeft(ms) {
+    if (ms <= 0) return '00:00:00';
+    const totalSec = Math.floor(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function openDailyReward() {
+    document.getElementById('daily-reward-modal').style.display = 'flex';
+    renderDailyRewardModal();
+}
+
+function closeDailyRewardModal() {
+    document.getElementById('daily-reward-modal').style.display = 'none';
+}
+
+function renderDailyRewardModal() {
+    const titleEl = document.getElementById('daily-reward-title');
+    const iconEl = document.getElementById('daily-reward-icon');
+    const textEl = document.getElementById('daily-reward-text');
+    const timerEl = document.getElementById('daily-reward-timer');
+    const claimBtn = document.getElementById('daily-reward-claim-btn');
+
+    if (dailyRewards.completed) {
+        titleEl.innerText = 'Все награды получены';
+        iconEl.innerText = '🏆';
+        textEl.innerText = 'Вы получили все ежедневные награды!';
+        timerEl.innerText = '';
+        claimBtn.style.display = 'none';
+        return;
+    }
+
+    const reward = dailyRewardsList.find(r => r.day === dailyRewards.nextDay);
+    if (!reward) return;
+
+    titleEl.innerText = `День ${dailyRewards.nextDay} из 7`;
+    iconEl.innerText = reward.icon;
+    textEl.innerText = `Награда: ${reward.name}`;
+
+    if (canClaimDaily()) {
+        timerEl.innerText = 'Доступно сейчас!';
+        claimBtn.style.display = 'inline-block';
+    } else {
+        timerEl.innerText = 'Доступно через: ' + formatTimeLeft(timeUntilNextReward());
+        claimBtn.style.display = 'none';
+    }
+}
+
+function claimDailyReward() {
+    if (!canClaimDaily()) return;
+    const reward = dailyRewardsList.find(r => r.day === dailyRewards.nextDay);
+    if (!reward) return;
+
+    if (reward.type === 'theme') {
+        if (!dailyRewards.unlockedThemes.includes(reward.key)) dailyRewards.unlockedThemes.push(reward.key);
+    } else {
+        if (!dailyRewards.unlockedSkins.includes(reward.key)) dailyRewards.unlockedSkins.push(reward.key);
+    }
+
+    dailyRewards.lastClaimAt = Date.now();
+    if (dailyRewards.nextDay >= 7) {
+        dailyRewards.completed = true;
+    } else {
+        dailyRewards.nextDay++;
+    }
+
+    saveDailyRewards();
+    updateLocksUI();
+    updateDailyRewardButton();
+    renderDailyRewardModal();
+    showToast('Награда получена!', reward.name);
+}
+
+function updateDailyRewardButton() {
+    const btn = document.getElementById('daily-reward-btn');
+    if (!btn) return;
+    if (dailyRewards.completed) {
+        btn.style.display = 'none';
+    } else {
+        btn.style.display = 'block';
+        btn.innerText = `🎁 Награда за вход (день ${dailyRewards.nextDay})`;
+    }
+}
+
+function updateLocksUI() {
+    const themeMap = {
+        'classic': 'theme-classic-btn',
+        'green': 'theme-green-btn',
+        'blue': 'theme-blue-btn',
+        'night': 'theme-night-btn'
+    };
+    const skinMap = {
+        'default': 'skin-default-btn',
+        'wood': 'skin-wood-btn',
+        'neon': 'skin-neon-btn',
+        'elemental': 'skin-elemental-btn',
+        'marble': 'skin-marble-btn'
+    };
+
+    Object.keys(themeMap).forEach(key => {
+        const btn = document.getElementById(themeMap[key]);
+        if (!btn) return;
+        if (dailyRewards.unlockedThemes.includes(key)) btn.classList.remove('locked');
+        else btn.classList.add('locked');
+    });
+
+    Object.keys(skinMap).forEach(key => {
+        const btn = document.getElementById(skinMap[key]);
+        if (!btn) return;
+        if (dailyRewards.unlockedSkins.includes(key)) btn.classList.remove('locked');
+        else btn.classList.add('locked');
+    });
+}
+
+function showLockedSkinModal() {
+    document.getElementById('locked-skin-modal').style.display = 'flex';
+    updateLockedSkinTimer();
+}
+
+function closeLockedSkinModal() {
+    document.getElementById('locked-skin-modal').style.display = 'none';
+}
+
+function updateLockedSkinTimer() {
+    const timerEl = document.getElementById('locked-skin-timer');
+    if (!timerEl) return;
+    if (dailyRewards.completed) {
+        timerEl.innerText = 'Все награды уже получены.';
+        return;
+    }
+    if (canClaimDaily()) {
+        timerEl.innerText = 'Награда уже доступна — заберите её на главном экране!';
+    } else {
+        timerEl.innerText = 'До новой награды: ' + formatTimeLeft(timeUntilNextReward());
+    }
+}
+
+function updateDailyTimers() {
+    const dailyModal = document.getElementById('daily-reward-modal');
+    if (dailyModal && dailyModal.style.display === 'flex') {
+        const timerEl = document.getElementById('daily-reward-timer');
+        const claimBtn = document.getElementById('daily-reward-claim-btn');
+        if (!dailyRewards.completed) {
+            if (canClaimDaily()) {
+                timerEl.innerText = 'Доступно сейчас!';
+                claimBtn.style.display = 'inline-block';
+            } else {
+                timerEl.innerText = 'Доступно через: ' + formatTimeLeft(timeUntilNextReward());
+                claimBtn.style.display = 'none';
+            }
+        }
+    }
+
+    const lockedModal = document.getElementById('locked-skin-modal');
+    if (lockedModal && lockedModal.style.display === 'flex') {
+        updateLockedSkinTimer();
+    }
+      }
+      
+        function loadSettings() {
+            document.getElementById('setting-sound').checked = appSettings.sound;
+            document.getElementById('setting-vibration').checked = appSettings.vibration;
+        }
+        function toggleSetting(key, value) {
+            appSettings[key] = value;
+            localStorage.setItem('chessAppSettings', JSON.stringify(appSettings));
+        }
+            function applyTheme() {
+    // Применяем классы и темы, и скинов ко всему body
+    document.body.className = 'theme-' + (appSettings.boardTheme || 'classic') + ' skin-' + (appSettings.pieceSkin || 'default');
+    
+    // Подсвечиваем активные кнопки тем
+    document.querySelectorAll('.theme-btn').forEach(btn => btn.style.borderColor = '#555');
+    let activeThemeBtn = document.getElementById('theme-' + (appSettings.boardTheme || 'classic') + '-btn');
+    if (activeThemeBtn) activeThemeBtn.style.borderColor = '#e8a300';
+
+    // Подсвечиваем активные кнопки скинов
+    document.querySelectorAll('.skin-btn').forEach(btn => btn.style.borderColor = '#555');
+    let activeSkinBtn = document.getElementById('skin-' + (appSettings.pieceSkin || 'default') + '-btn');
+    if (activeSkinBtn) activeSkinBtn.style.borderColor = '#e8a300';
+}
+
+function changeTheme(theme) {
+    if (!dailyRewards.unlockedThemes.includes(theme)) {
+        showLockedSkinModal();
+        return;
+    }
+    appSettings.boardTheme = theme;
+    localStorage.setItem('chessAppSettings', JSON.stringify(appSettings));
+    applyTheme();
+}
+
+function changeSkin(skinName) {
+    if (!dailyRewards.unlockedSkins.includes(skinName)) {
+        showLockedSkinModal();
+        return;
+    }
+    appSettings.pieceSkin = skinName;
+    localStorage.setItem('chessAppSettings', JSON.stringify(appSettings));
+    applyTheme();
+}
+                                 
+        function showSettings() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('settings-modal').style.display = 'flex';
+            loadSettings();
+        }
+      function testVibration() {
+    if (typeof navigator.vibrate !== 'function') {
+        showToast('Нет поддержки', 'Вибрация недоступна в этом WebView');
+        return;
+    }
+    navigator.vibrate(300);
+    showToast('Вибрация', 'Если не чувствуете — включите разрешение VIBRATE в WebToApp');
+      }
+
+// --- ГЛОБАЛЬНАЯ ВИБРАЦИЯ ---
+function vibrate(ms = 20) {
+    if (!appSettings || !appSettings.vibration) return;
+    try {
+        if (typeof navigator.vibrate === 'function') {
+            navigator.vibrate(ms);
+        } else if (typeof navigator.webkitVibrate === 'function') {
+            navigator.webkitVibrate(ms);
+        }
+    } catch(e) {}
+      }
+        
+        document.addEventListener('click', function(e) {
+            if (e.target.tagName === 'BUTTON' || e.target.closest('.play-btn') || e.target.closest('.tool-btn') || e.target.closest('.option-btn') || e.target.closest('.confirm-btns button') || e.target.closest('.promo-btn') || e.target.closest('.hand-piece')) {
+                vibrate(20);
+            }
+        });
+
+        // --- ДАННЫЕ И ПАМЯТЬ ---
+        let cups = parseInt(localStorage.getItem('chessCups')) || 0;
+        let comboDays = parseInt(localStorage.getItem('comboDays')) || 0;
+        let lastPlayDate = localStorage.getItem('lastPlayDate') || "";
+        
+        let unlockedAchieves = [];
+        try { unlockedAchieves = JSON.parse(localStorage.getItem('unlockedAchieves')) || []; } catch(e) {}
+
+        let defaultStats = {
+            normal: {
+                promotions: { Q: 0, R: 0, N: 0, B: 0 },
+                pieces: {
+                    P: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 },
+                    N: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 },
+                    B: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 },
+                    R: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 },
+                    Q: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 }
+                }
+            },
+            legend: {
+                promotions: { Q: 0, R: 0, N: 0, B: 0 },
+                pieces: {
+                    P: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 },
+                    N: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 },
+                    B: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 },
+                    R: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 },
+                    Q: { caps: { P:0, N:0, B:0, R:0, Q:0 }, checks: 0, mates: 0 }
+                }
+            }
+        };
+        
+        let stats = JSON.parse(JSON.stringify(defaultStats));
+        
+        try {
+            let savedStats = JSON.parse(localStorage.getItem('chessDeepStats'));
+            if (savedStats) {
+                for (let b of ['normal', 'legend']) {
+                    if (savedStats[b]) {
+                        if (savedStats[b].promotions) Object.assign(stats[b].promotions, savedStats[b].promotions);
+                        if (savedStats[b].pieces) {
+                            for (let p of ['P','N','B','R','Q']) {
+                                if (savedStats[b].pieces[p]) {
+                                    if (savedStats[b].pieces[p].caps) Object.assign(stats[b].pieces[p].caps, savedStats[b].pieces[p].caps);
+                                    stats[b].pieces[p].checks = savedStats[b].pieces[p].checks || 0;
+                                    stats[b].pieces[p].mates = savedStats[b].pieces[p].mates || 0;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch(e) { console.warn("Ошибка загрузки статистики", e); }
+
+        function saveData() {
+            try {
+                localStorage.setItem('chessCups', cups);
+                localStorage.setItem('comboDays', comboDays);
+                localStorage.setItem('lastPlayDate', lastPlayDate);
+                localStorage.setItem('unlockedAchieves', JSON.stringify(unlockedAchieves));
+                localStorage.setItem('chessDeepStats', JSON.stringify(stats));
+                localStorage.setItem('chessAppSettings', JSON.stringify(appSettings));
+            } catch(e) { console.error("Ошибка сохранения", e); }
+        }
+
+        // --- СИСТЕМА КУБКОВ И РАНГОВ ---
+        function getRankInfo(c) {
+            if (c > 1000) return { name: "Закулисье", win: 2, loss: -5, draw: -1, min: 1000, max: Infinity };
+            if (c <= 100) return { name: "Серебро 3", win: 10, loss: 1, draw: 5, min: 0, max: 100 };
+            if (c <= 200) return { name: "Серебро 2", win: 9, loss: 2, draw: 4, min: 101, max: 200 };
+            if (c <= 300) return { name: "Серебро 1", win: 8, loss: 3, draw: 3, min: 201, max: 300 };
+            if (c <= 400) return { name: "Золото 3", win: 7, loss: 4, draw: 2, min: 301, max: 400 };
+            if (c <= 500) return { name: "Золото 2", win: 6, loss: 5, draw: 1, min: 401, max: 500 };
+            if (c <= 600) return { name: "Золото 1", win: 5, loss: 6, draw: 0, min: 501, max: 600 };
+            if (c <= 700) return { name: "Элита 3", win: 4, loss: 7, draw: -1, min: 601, max: 700 };
+            if (c <= 800) return { name: "Элита 2", win: 3, loss: 8, draw: -2, min: 701, max: 800 };
+            if (c <= 900) return { name: "Элита 1", win: 2, loss: 9, draw: -3, min: 801, max: 900 };
+            return { name: "Легенда", win: 1, loss: 10, draw: -4, min: 901, max: 1000 };
+        }
+
+        function updateCups(result) {
+            let change = 0;
+            if (isBotMode) {
+                if (gameType === 'classic' && currentBotType !== 'legend') {
+                    change = 0; 
+                } else if (currentBotType === 'legend') {
+                    if (result === 'win') change = 2;
+                    else if (result === 'draw') change = -1;
+                    else change = -5;
+                } else {
+                    let rank = getRankInfo(cups);
+                    if (result === 'win') change = rank.win;
+                    else if (result === 'draw') change = rank.draw;
+                    else change = -rank.loss;
+                }
+            }
+            
+            if (change !== 0) {
+                cups = Math.max(0, cups + change); 
+                saveData();
+                updateCupUI();
+                animateCups(change > 0 ? 'win' : 'loss', Math.abs(change));
+                checkAchievements();
+            }
+        }
+
+        function updateCupUI() {
+            try {
+                let rank = getRankInfo(cups);
+                document.getElementById('cup-count').innerText = cups;
+                document.getElementById('main-rank-name').innerText = rank.name;
+                document.getElementById('current-rank-name').innerText = rank.name;
+                document.getElementById('modal-cup-count').innerText = cups;
+                
+                if (cups > 1000) {
+                    document.getElementById('progress-fill').style.width = "100%";
+                    document.getElementById('backstage-text').style.display = 'block';
+                    document.getElementById('rank-modal-info').style.display = 'none';
+                    document.getElementById('rank-modal-title').innerText = "Ваш статус";
+                } else {
+                    let percent = ((cups - rank.min) / (rank.max - rank.min)) * 100;
+                    document.getElementById('progress-fill').style.width = percent + "%";
+                    
+                    document.getElementById('backstage-text').style.display = 'none';
+                    document.getElementById('rank-modal-info').style.display = 'block';
+                    document.getElementById('rank-modal-title').innerText = "Ваш ранг";
+                    
+                    document.getElementById('win-cups').innerText = "+" + rank.win;
+                    document.getElementById('draw-cups').innerText = (rank.draw > 0 ? "+" : "") + rank.draw;
+                    document.getElementById('loss-cups').innerText = (rank.loss > 0 ? "-" : "+") + Math.abs(rank.loss);
+                }
+            } catch(e) {}
+        }
+
+        // --- ОГОНЬ (КОМБО) ---
+        function checkCombo() {
+            let today = new Date().toISOString().split('T')[0];
+            let isActive = (lastPlayDate === today);
+            let fireBtn = document.getElementById('fire-btn');
+            let bigFire = document.getElementById('big-fire-icon');
+            
+            if (isActive) {
+                fireBtn.classList.add('active'); bigFire.classList.remove('gray'); bigFire.classList.add('active');
+            } else {
+                fireBtn.classList.remove('active'); bigFire.classList.add('gray'); bigFire.classList.remove('active');
+            }
+            document.getElementById('combo-count').innerText = comboDays;
+            document.getElementById('combo-count').style.color = isActive ? '#ff5722' : '#aaa';
+        }
+
+        function extendCombo() {
+            let today = new Date().toISOString().split('T')[0];
+            if (lastPlayDate !== today) {
+                let yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+                let yStr = yesterday.toISOString().split('T')[0];
+                if (lastPlayDate === yStr) comboDays++; else comboDays = 1;
+                lastPlayDate = today;
+                saveData(); checkCombo(); checkAchievements();
+            }
+        }
+
+        // --- ДОСТИЖЕНИЯ ---
+        const achieveList = [
+            { id: 1, name: "Серебро 2", desc: "Достигните звания Серебро 2" },
+            { id: 2, name: "Серебро 1", desc: "Достигните звания Серебро 1" },
+            { id: 3, name: "Золото 3", desc: "Достигните звания Золото 3" },
+            { id: 4, name: "Золото 2", desc: "Достигните звания Золото 2" },
+            { id: 5, name: "Золото 1", desc: "Достигните звания Золото 1" },
+            { id: 6, name: "Элита 3", desc: "Достигните звания Элита 3" },
+            { id: 7, name: "Элита 2", desc: "Достигните звания Элита 2" },
+            { id: 8, name: "Элита 1", desc: "Достигните звания Элита 1" },
+            { id: 9, name: "Легенда", desc: "Достигните звания Легенда" },
+            { id: 10, name: "Закулисье", desc: "Достигните отметки 1000+ в кубках" },
+            { id: 11, name: "Преданный", desc: "Сохраняйте огонек 7 дней" },
+            { id: 12, name: "Грандмастер", desc: "Победите Легендарного бота" }
+        ];
+
+        function showAchievements() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('achievements-modal').style.display = 'flex';
+            let listDiv = document.getElementById('achieve-list');
+            listDiv.innerHTML = '';
+            achieveList.forEach(a => {
+                let unlocked = unlockedAchieves.includes(a.id);
+                listDiv.innerHTML += `
+                    <div class="achieve-item ${unlocked ? 'unlocked' : ''}">
+                        <div class="achieve-icon">${unlocked ? '🏆' : '🔒'}</div>
+                        <div>
+                            <div style="font-weight:bold; color: ${unlocked ? '#fff' : '#666'};">${a.name}</div>
+                            <div class="achieve-text" style="font-size:12px; color:${unlocked?'#aaa':'#555'}">${a.desc}</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function checkAchievements() {
+            let newly = [];
+            if (cups > 100 && !unlockedAchieves.includes(1)) newly.push(1);
+            if (cups > 200 && !unlockedAchieves.includes(2)) newly.push(2);
+            if (cups > 300 && !unlockedAchieves.includes(3)) newly.push(3);
+            if (cups > 400 && !unlockedAchieves.includes(4)) newly.push(4);
+            if (cups > 500 && !unlockedAchieves.includes(5)) newly.push(5);
+            if (cups > 600 && !unlockedAchieves.includes(6)) newly.push(6);
+            if (cups > 700 && !unlockedAchieves.includes(7)) newly.push(7);
+            if (cups > 800 && !unlockedAchieves.includes(8)) newly.push(8);
+            if (cups >= 901 && !unlockedAchieves.includes(9)) newly.push(9);
+            if (cups > 1000 && !unlockedAchieves.includes(10)) newly.push(10);
+            if (comboDays >= 7 && !unlockedAchieves.includes(11)) newly.push(11);
+            if (window.defeatedLegend && !unlockedAchieves.includes(12)) { newly.push(12); window.defeatedLegend = false; }
+
+            newly.forEach(id => {
+                unlockedAchieves.push(id);
+                let a = achieveList.find(x => x.id === id);
+                showToast("Достижение!", a.name);
+            });
+
+            if (newly.length > 0) { saveData(); updateAchievePercent(); }
+        }
+
+        function updateAchievePercent() {
+            let percent = Math.round((unlockedAchieves.length / achieveList.length) * 100);
+            document.getElementById('achieve-percent').innerText = percent + "%";
+        }
+
+        function showToast(title, desc) {
+            let container = document.getElementById('toast-container');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-desc').innerText = desc;
+            container.classList.add('show');
+            setTimeout(() => { container.classList.remove('show'); }, 3000);
+        }
+
+        // --- СТАТИСТИКА ---
+        function showStats() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('stats-modal').style.display = 'flex';
+            
+            let html = '';
+            ['normal', 'legend'].forEach(bot => {
+                let bName = bot === 'normal' ? "Обычный бот" : "Легендарный бот";
+                let s = stats[bot];
+                html += `<div class="section-title">${bName} (Chess Draft)</div>`;
+                
+                html += `<div class="stat-row" style="margin-top:10px;"><span>Превращения (Ф/Л/К/С)</span><span>${s.promotions.Q}/${s.promotions.R}/${s.promotions.N}/${s.promotions.B}</span></div>`;
+                
+                html += `<div class="stat-row" style="color:#aaa; margin-top:10px; margin-bottom:5px; font-size:12px;">Статистика фигур игрока:</div>`;
+                ['Q','R','B','N','P'].forEach(p => {
+                    let pName = { 'Q':'Ферзь', 'R':'Ладья', 'B':'Слон', 'N':'Конь', 'P':'Пешка' }[p];
+                    let ps = s.pieces[p];
+                    let capsStr = `Ф:${ps.caps.Q} Л:${ps.caps.R} С:${ps.caps.B} К:${ps.caps.N} П:${ps.caps.P}`;
+                    html += `<div class="stat-row" style="margin-bottom:0;"><span>${pName} (Шах: ${ps.checks}, Мат: ${ps.mates})</span></div>`;
+                    html += `<div class="stat-row sub-stat"><span>Съел:</span> <span>${capsStr}</span></div>`;
+                });
+                html += `<br>`;
+            });
+            document.getElementById('stats-content').innerHTML = html;
+        }
+
+        // --- ИНТЕРФЕЙС МЕНЮ ---
+        function showRanks() { document.getElementById('main-menu').style.display = 'none'; document.getElementById('rank-modal').style.display = 'flex'; updateCupUI(); }
+        function showPvPMode() { document.getElementById('main-menu').style.display = 'none'; document.getElementById('mode-pvp-modal').style.display = 'flex'; }
+        function showBotChoice() { document.getElementById('main-menu').style.display = 'none'; document.getElementById('bot-choice-modal').style.display = 'flex'; }
+        function showFireModal() { document.getElementById('main-menu').style.display = 'none'; document.getElementById('fire-modal').style.display = 'flex'; }
+        
+        function closeModal(id) { 
+    document.getElementById(id).style.display = 'none'; 
+    if (id === 'profile-modal' && window.profileFrom === 'leaderboard') {
+        return; // лидерборд остаётся видимым под модалкой
+    }
+    document.getElementById('main-menu').style.display = 'flex'; 
+        }
+
+        function selectBotType(type) {
+            if (type === 'legend' && cups <= 1000) {
+                document.getElementById('alert-text').innerText = "Этот бот открывается только если ваше звание Легенда и выше";
+                document.getElementById('alert-modal').style.display = 'flex';
+                return;
+            }
+            currentBotType = type;
+            closeModal('bot-choice-modal');
+            document.getElementById('mode-bot-modal').style.display = 'flex';
+        }
+
+        function selectMode(mode, type) {
+            isBotMode = (mode === 'bot');
+            gameType = type;
+            closeModal(isBotMode ? 'mode-bot-modal' : 'mode-pvp-modal');
+            document.getElementById('color-modal').style.display = 'flex';
+        }
+
+        function selectColor(color) {
+            humanColor = color;
+            closeModal('color-modal');
+            if (isBotMode) {
+                startGame(0, 0); 
+            } else {
+                document.getElementById('time-modal').style.display = 'flex';
+            }
+        }
+
+        // --- ЗВУКИ ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        function playSound(type) {
+            if (!appSettings.sound) return;
+            if (!audioCtx) audioCtx = new AudioContext();
+            const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+            osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+            if (type === 'move') { osc.type = 'sine'; osc.frequency.setValueAtTime(600, audioCtx.currentTime); gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); osc.start(); osc.stop(audioCtx.currentTime + 0.1); }
+            else if (type === 'capture') { osc.type = 'square'; osc.frequency.setValueAtTime(300, audioCtx.currentTime); gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15); osc.start(); osc.stop(audioCtx.currentTime + 0.15); }
+        }
+
+        // --- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ---
+        const boardElement = document.getElementById('board');
+        const statusElement = document.getElementById('status');
+        const draftModal = document.getElementById('draft-modal');
+        const handPanel = document.getElementById('hand-panel');
+        const handPiecesContainer = document.getElementById('hand-pieces');
+        const btnOpt1 = document.getElementById('btn-opt1');
+        const btnOpt2 = document.getElementById('btn-opt2');
+        const draftTurnText = document.getElementById('draft-turn');
+        const draftRoundText = document.getElementById('draft-round');
+        const moveHistoryContainer = document.getElementById('move-history-container');
+        const moveHistoryDiv = document.getElementById('move-history');
+
+        let selectedSquare = null;
+        let isWhiteTurn = true;
+        let gamePhase = "MENU"; 
+        let undosLeft = 1; // Осталось отмен хода
+        let isBotMode = false; 
+        let gameType = 'draft'; 
+        let currentBotType = 'normal'; 
+        let humanColor = 'w'; 
+        let boardFlipped = false;
+        
+        let lastMove = null; 
+        let enPassantTarget = null; 
+        let animatingSquare = null; 
+        
+        let whiteCaptures = [];
+        let blackCaptures = [];
+        
+        let moveHistoryText = []; 
+        let historySnapshots = []; 
+        let currentViewingSnapshot = -1; 
+
+        let timeControl = 0; 
+        let increment = 0;
+        let whiteTime = 0, blackTime = 0;
+        let timerInterval = null;
+
+        let whiteKingMoved = false; let blackKingMoved = false;
+        let whiteRookLeftMoved = false; let whiteRookRightMoved = false;
+        let blackRookLeftMoved = false; let blackRookRightMoved = false;
+
+        let halfMoveClock = 0; 
+        let positionHistory = []; 
+        let pendingPromotion = null; 
+
+        let boardState = Array(8).fill(null).map(() => Array(8).fill(null));
+        let evalTimeout = null;
+
+        const pieces = { 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟', 'R': '♜', 'N': '♞', 'B': '♝', 'Q': '♛', 'K': '♚', 'P': '♟' };
+        const displayValues = { 'p': 1, 'n': 3, 'b': 3, 'r': 5, 'q': 9, 'k': 0 };
+        const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+        // --- ВЫХОД (ИСПРАВЛЕННЫЙ) ---
+        function confirmExit() {
+            let text = "Вы уверены, что хотите выйти в главное меню?";
+            let isLoss = false;
+            if (isBotMode && gamePhase === "PLAY" && gameType !== 'classic') {
+                text = "Выйти в меню? В игре с ботом это засчитается как поражение!";
+                isLoss = true;
+            }
+            document.getElementById('confirm-text').innerText = text;
+            document.getElementById('confirm-modal').style.display = 'flex';
+            window.pendingExitLoss = isLoss;
+        }
+        
+        // ИСПРАВЛЕННАЯ ФУНКЦИЯ ВЫХОДА
+        function executeExit() {
+            // 1. СНАЧАЛА закрываем игру и окно (чтобы не было зависаний)
+            document.getElementById('confirm-modal').style.display = 'none';
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('main-menu').style.display = 'flex';
+            
+            if (timerInterval) clearInterval(timerInterval);
+            gamePhase = "MENU";
+            
+            // 2. ЗАТЕМ списываем кубки (строго один раз)
+            if (window.pendingExitLoss === true) {
+                window.pendingExitLoss = false; // Мгновенно блокируем повторное нажатие
+                
+                updateCups('loss'); 
+                
+                // Защита от любых ошибок при сохранении статистики
+                try {
+                    if (isBotMode && gameType === 'draft' && typeof stats !== 'undefined') {
+                        let bType = currentBotType === 'legend' ? 'legend' : 'normal';
+                        if (stats[bType]) stats[bType].losses_resign++;
+                        saveData();
+                    }
+                } catch(e) {
+                    console.warn("Статистика не сохранилась, но игра закрыта.");
+                }
+            }
+            
+            updateCupUI();
+        }
+
+        // --- СТАРТ ИГРЫ ---
+        function startGame(time, inc) {
+            timeControl = time;
+            increment = inc;
+            boardFlipped = (isBotMode && humanColor === 'b');
+            
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('color-modal').style.display = 'none';
+            document.getElementById('time-modal').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            document.getElementById('eval-bar-container').style.display = 'none';
+            
+            whiteCaptures = []; blackCaptures = []; lastMove = null; enPassantTarget = null;
+            moveHistoryText = []; historySnapshots = []; currentViewingSnapshot = -1;
+            moveHistoryDiv.innerHTML = ''; 
+            updateMaterialDisplay();
+            undosLeft = 1;
+document.getElementById('undo-btn').style.opacity = '1';
+document.getElementById('undo-btn').style.pointerEvents = 'auto';
+            isWhiteTurn = true;
+            
+            whiteKingMoved = false; blackKingMoved = false;
+            whiteRookLeftMoved = false; whiteRookRightMoved = false;
+            blackRookLeftMoved = false; blackRookRightMoved = false;
+
+            halfMoveClock = 0;
+            positionHistory = [];
+            pendingPromotion = null;
+
+            if (gameType === 'classic') {
+                boardState = [
+                    ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'],
+                    ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
+                    [null, null, null, null, null, null, null, null],
+                    [null, null, null, null, null, null, null, null],
+                    [null, null, null, null, null, null, null, null],
+                    [null, null, null, null, null, null, null, null],
+                    ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+                    ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R']
+                ];
+                gamePhase = "PLAY";
+                historySnapshots.push(JSON.parse(JSON.stringify(boardState)));
+                positionHistory.push(getBoardKey());
+                statusElement.innerText = "Ход белых. Игра началась!";
+                document.getElementById('hand-panel').classList.add('hidden');
+                document.getElementById('draft-modal').classList.add('hidden');
+            } else {
+                boardState = Array(8).fill(null).map(() => Array(8).fill(null));
+                for (let c = 0; c < 8; c++) { boardState[1][c] = 'p'; boardState[6][c] = 'P'; }
+                gamePhase = "DRAFT";
+                draftRound = 1; isWhiteDrafting = true; whiteHand = []; blackHand = [];
+                startDraft();
+            }
+
+            if (timerInterval) clearInterval(timerInterval);
+            if (timeControl > 0) {
+                whiteTime = timeControl * 60; blackTime = timeControl * 60;
+                document.getElementById('white-clock').classList.remove('hidden');
+                document.getElementById('black-clock').classList.remove('hidden');
+                updateClocks(); startTimer();
+            } else {
+                document.getElementById('white-clock').classList.add('hidden');
+                document.getElementById('black-clock').classList.add('hidden');
+            }
+            
+            drawBoard();
+            if (gamePhase === "PLAY" && isBotMode && humanColor === 'b') makeBotMove();
+        }
+
+        // --- НИЧЬИ И КЛЮЧИ ПОЗИЦИЙ ---
+        function getBoardKey() {
+            let key = isWhiteTurn ? 'w' : 'b';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    key += boardState[r][c] || '-';
+                }
+            }
+            return key;
+        }
+
+        function isInsufficientMaterial() {
+            let pieces = [];
+            for(let r=0; r<8; r++) for(let c=0; c<8; c++) {
+                let p = boardState[r][c];
+                if(p && p.toLowerCase() !== 'k') pieces.push(p.toLowerCase());
+            }
+            if(pieces.length === 0) return true; 
+            if(pieces.length === 1 && (pieces[0] === 'b' || pieces[0] === 'n')) return true; 
+            return false;
+        }
+
+        function checkDrawConditions() {
+            if (halfMoveClock >= 100) {
+                endGame("Ничья по правилу 50 ходов!", null);
+                return true;
+            }
+            if (isInsufficientMaterial()) {
+                endGame("Ничья из-за нехватки фигур!", null);
+                return true;
+            }
+            
+            let currentKey = getBoardKey();
+            let count = positionHistory.filter(k => k === currentKey).length;
+            if (count >= 3) {
+                endGame("Ничья из-за троекратного повторения!", null);
+                return true;
+            }
+            return false;
+        }
+
+        // --- ТАЙМЕР ---
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (gamePhase !== "PLAY") return;
+                if (isWhiteTurn) {
+                    whiteTime--;
+                    if (whiteTime <= 0) endGame("Время белых вышло! Победили Черные.", 'b');
+                } else {
+                    blackTime--;
+                    if (blackTime <= 0) endGame("Время черных вышло! Победили Белые.", 'w');
+                }
+                updateClocks();
+            }, 1000);
+        }
+
+        function updateClocks() {
+            if (timeControl === 0) return;
+            const wM = Math.floor(whiteTime / 60), wS = whiteTime % 60;
+            const bM = Math.floor(blackTime / 60), bS = blackTime % 60;
+            const wEl = document.getElementById('white-clock'), bEl = document.getElementById('black-clock');
+            wEl.innerText = `${wM}:${wS.toString().padStart(2, '0')}`;
+            bEl.innerText = `${bM}:${bS.toString().padStart(2, '0')}`;
+            if (isWhiteTurn) { wEl.className = 'clock active'; bEl.className = 'clock inactive'; }
+            else { bEl.className = 'clock active'; wEl.className = 'clock inactive'; }
+        }
+
+        // --- ОЦЕНКА ПОЗИЦИИ ---
+        function updateEvalBar(board, isWhiteToMove) {
+            if (evalTimeout) clearTimeout(evalTimeout);
+            document.getElementById('eval-bar-container').style.display = 'block';
+            document.getElementById('eval-text').innerText = "...";
+            
+            evalTimeout = setTimeout(() => {
+                let evalScore = minimax(board, 3, -Infinity, Infinity, isWhiteToMove);
+                let percent = 50;
+                
+                if (evalScore > 90000) percent = 100; 
+                else if (evalScore < -90000) percent = 0; 
+                else {
+                    let cappedScore = Math.max(-2000, Math.min(2000, evalScore));
+                    percent = 50 + (cappedScore / 2000) * 50;
+                }
+                document.getElementById('eval-bar-white').style.width = percent + "%";
+                document.getElementById('eval-bar-black').style.width = (100 - percent) + "%";
+                
+                let text = (evalScore > 90000) ? "МАТ" : (evalScore < -90000) ? "-МАТ" : (evalScore === 0) ? "0.0" : (evalScore > 0 ? "+" : "") + (evalScore / 100).toFixed(1);
+                document.getElementById('eval-text').innerText = text;
+            }, 50);
+        }
+
+        // --- СТАТИСТИКА: ШАХИ И МАТЫ ---
+        function recordChecksAndMates(movingIsWhite, isMate) {
+            if (!isBotMode || gameType !== 'draft') return;
+            if (movingIsWhite !== (humanColor === 'w')) return; 
+
+            let targetKingPos = findKing(boardState, !movingIsWhite);
+            if (!targetKingPos) return;
+
+            let checkingPieces = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    let p = boardState[r][c];
+                    if (p && isWhite(p) === movingIsWhite) {
+                        let moves = getPseudoLegalMoves(boardState, r, c);
+                        if (moves.some(m => m.row === targetKingPos.row && m.col === targetKingPos.col)) {
+                            checkingPieces.push(p.toUpperCase());
+                        }
+                    }
+                }
+            }
+
+            let bType = currentBotType === 'legend' ? 'legend' : 'normal';
+            checkingPieces.forEach(pType => {
+                if (isMate) stats[bType].pieces[pType].mates++;
+                else stats[bType].pieces[pType].checks++;
+            });
+            saveData();
+          if (isMate) {
+    checkingPieces.forEach(pType => {
+        if (pType === 'Q') bpTrackQuest('mateQueen', 1);
+        if (pType === 'R') bpTrackQuest('mateRook', 1);
+    });
+} else if (checkingPieces.length > 0) {
+    bpTrackQuest('giveCheck', checkingPieces.length);
+      }
+        }
+
+        // --- КОНЕЦ ИГРЫ ---
+        function endGame(reason, winner = null) {
+            if (gamePhase === "GAME_OVER") return; 
+            
+            gamePhase = "GAME_OVER";
+            statusElement.innerText = reason;
+            if (timerInterval) clearInterval(timerInterval);
+
+            if (isBotMode) extendCombo(); 
+
+            updateEvalBar(boardState, isWhiteTurn); 
+
+            if (isBotMode) {
+                let bType = currentBotType === 'legend' ? 'legend' : 'normal';
+                let humanWon = (winner === 'w' && humanColor === 'w') || (winner === 'b' && humanColor === 'b');
+                
+                if (winner) {
+                    if (humanWon) {
+                        updateCups('win');
+                        if (currentBotType === 'legend') window.defeatedLegend = true;
+                    } else {
+                        updateCups('loss');
+                    }
+                } else {
+                    updateCups('draw');
+                }
+                saveData(); 
+                checkAchievements();
+              if (winner && humanWon && currentBotType === 'normal') bpTrackQuest('winNormalBot', 1);
+            }
+            
+            renderHistory();
+            setTimeout(() => viewSnapshot(historySnapshots.length - 1), 1000);
+        }
+
+        // --- ДРАФТ И РАССТАНОВКА ---
+        let draftRound = 1; 
+        let isWhiteDrafting = true; 
+        let whiteHand = [];
+        let blackHand = [];
+        let selectedHandIndex = null;
+
+        function getRandomPiece() {
+            let rand = Math.random() * 100;
+            if (rand < 10) return 'Q'; if (rand < 30) return 'R'; if (rand < 65) return 'B'; return 'N';                
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startDraft() { draftModal.classList.remove('hidden'); updateDraftUI(); }
+
+        function updateDraftUI() {
+            if (draftRound > 7) {
+                whiteHand.push('K'); blackHand.push('k');
+                draftModal.classList.add('hidden'); gamePhase = "PLACE_WHITE";
+                statusElement.innerText = "Расстановка Белых";
+                updatePlacementUI(); drawBoard(); return;
+            }
+
+            const isBotTurn = isBotMode && ((isWhiteDrafting && humanColor === 'b') || (!isWhiteDrafting && humanColor === 'w'));
+            draftTurnText.innerText = isWhiteDrafting ? "Выбирают Белые" : "Выбирают Черные";
+            draftRoundText.innerText = draftRound;
+
+            let opt1 = getRandomPiece(), opt2 = getRandomPiece();
+            while (opt2 === opt1) opt2 = getRandomPiece();
+
+            window.currentOptions = [opt1, opt2];
+            const draftPieces = { 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞' };
+            btnOpt1.innerText = isWhiteDrafting ? draftPieces[opt1] : draftPieces[opt1.toLowerCase()];
+            btnOpt2.innerText = isWhiteDrafting ? draftPieces[opt2] : draftPieces[opt2.toLowerCase()];
+            btnOpt1.style.backgroundColor = ""; btnOpt1.style.borderColor = ""; btnOpt1.style.color = "";
+            btnOpt2.style.backgroundColor = ""; btnOpt2.style.borderColor = ""; btnOpt2.style.color = "";
+
+            if (isBotTurn) {
+                btnOpt1.disabled = true; btnOpt2.disabled = true;
+                setTimeout(() => {
+                    let choice = Math.floor(Math.random() * 2);
+                    let chosenBtn = choice === 0 ? btnOpt1 : btnOpt2;
+                    chosenBtn.style.backgroundColor = "#e8a300"; chosenBtn.style.borderColor = "#fff"; chosenBtn.style.color = "black";
+                    setTimeout(() => {
+                        btnOpt1.style.backgroundColor = ""; btnOpt1.style.borderColor = ""; btnOpt1.style.color = "";
+                        btnOpt2.style.backgroundColor = ""; btnOpt2.style.borderColor = ""; btnOpt2.style.color = "";
+                        makeDraftChoice(choice);
+                    }, 600); 
+                }, 800);
+            } else {
+                btnOpt1.disabled = false; btnOpt2.disabled = false;
+            }
+        }
+
+        function makeDraftChoice(index) {
+            let piece = window.currentOptions[index];
+            whiteHand.push(piece); blackHand.push(piece.toLowerCase());
+            draftRound++; isWhiteDrafting = !isWhiteDrafting;
+            updateDraftUI();
+        }
+
+        function updatePlacementUI() {
+            if (gamePhase === "PLAY") { handPanel.classList.add('hidden'); return; }
+            handPanel.classList.remove('hidden');
+            handPiecesContainer.innerHTML = '';
+            let currentHand = gamePhase === "PLACE_WHITE" ? whiteHand : blackHand;
+            const draftPieces = { 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'K': '♔', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞', 'k': '♚' };
+            
+            currentHand.forEach((pieceType, index) => {
+                const div = document.createElement('div');
+                div.classList.add('hand-piece');
+                div.innerText = draftPieces[pieceType];
+                if (selectedHandIndex === index) div.classList.add('selected-hand');
+                div.onclick = () => { vibrate(10); selectedHandIndex = (selectedHandIndex === index) ? null : index; updatePlacementUI(); };
+                handPiecesContainer.appendChild(div);
+            });
+
+            const isBotPlacing = isBotMode && ((gamePhase === "PLACE_WHITE" && humanColor === 'b') || (gamePhase === "PLACE_BLACK" && humanColor === 'w'));
+            if (isBotPlacing) setTimeout(botPlacePiece, 500);
+        }
+
+        function handlePlacementClick(row, col) {
+            const isBotPlacing = isBotMode && ((gamePhase === "PLACE_WHITE" && humanColor === 'b') || (gamePhase === "PLACE_BLACK" && humanColor === 'w'));
+            if (isBotPlacing) return;
+
+            let currentHand = gamePhase === "PLACE_WHITE" ? whiteHand : blackHand;
+            let targetRow = gamePhase === "PLACE_WHITE" ? 7 : 0;
+
+            if (boardState[row][col] !== null && row === targetRow) {
+                let pieceOnBoard = boardState[row][col];
+                currentHand.push(pieceOnBoard); boardState[row][col] = null; selectedHandIndex = null;
+                drawBoard(); updatePlacementUI(); return;
+            }
+
+            if (selectedHandIndex === null || boardState[row][col] !== null || row !== targetRow) return;
+
+            boardState[row][col] = currentHand[selectedHandIndex];
+            currentHand.splice(selectedHandIndex, 1);
+            selectedHandIndex = null;
+
+            if (currentHand.length === 0) {
+                if (gamePhase === "PLACE_WHITE") { 
+                    gamePhase = "PLACE_BLACK"; 
+                    statusElement.innerText = "Расстановка Черных";
+                    if (isBotMode) shuffleArray(blackHand);
+                }
+                else { 
+                    gamePhase = "PLAY"; statusElement.innerText = "Ход белых. Игра началась!";
+                    historySnapshots = [JSON.parse(JSON.stringify(boardState))];
+                    positionHistory.push(getBoardKey());
+                }
+            }
+            drawBoard(); updatePlacementUI();
+            if (gamePhase === "PLAY" && isBotMode && humanColor === 'b') makeBotMove();
+        }
+
+        function botPlacePiece() {
+            let currentHand = gamePhase === "PLACE_WHITE" ? whiteHand : blackHand;
+            if (currentHand.length === 0) return;
+            
+            let targetRow = gamePhase === "PLACE_WHITE" ? 7 : 0;
+            let kingCol = gamePhase === "PLACE_WHITE" ? 0 : 7; 
+            
+            let kingIndex = currentHand.indexOf(gamePhase === "PLACE_WHITE" ? 'K' : 'k');
+            
+            if (kingIndex !== -1 && boardState[targetRow][kingCol] === null) {
+                boardState[targetRow][kingCol] = currentHand[kingIndex];
+                currentHand.splice(kingIndex, 1);
+            } else {
+                let pieceType = currentHand[0];
+                for (let c = 0; c < 8; c++) { 
+                    if (boardState[targetRow][c] === null) { 
+                        boardState[targetRow][c] = pieceType; 
+                        break; 
+                    } 
+                }
+                currentHand.shift();
+            }
+            
+            if (currentHand.length === 0) {
+                if (gamePhase === "PLACE_WHITE") { 
+                    gamePhase = "PLACE_BLACK"; 
+                    statusElement.innerText = "Расстановка Черных"; 
+                    if (isBotMode) shuffleArray(blackHand);
+                }
+                else { 
+                    gamePhase = "PLAY"; statusElement.innerText = "Ход белых. Игра началась!"; 
+                    historySnapshots = [JSON.parse(JSON.stringify(boardState))];
+                    positionHistory.push(getBoardKey());
+                }
+            }
+            drawBoard(); updatePlacementUI();
+            if (gamePhase === "PLAY" && isBotMode && humanColor === 'b') makeBotMove();
+        }
+
+        // --- ЛОГИКА ИГРЫ ---
+        function isWhite(piece) { return piece && piece === piece.toUpperCase(); }
+        function cloneBoard(b) { return b.map(r => [...r]); }
+        const pieceValues = { 'p': 100, 'n': 320, 'b': 330, 'r': 500, 'q': 900, 'k': 20000 };
+
+        function evaluateBoard(board) {
+            let score = 0;
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                const piece = board[r][c];
+                if (piece) { let val = pieceValues[piece.toLowerCase()]; if (isWhite(piece)) score += val; else score -= val; }
+            }
+            return score; 
+        }
+
+        function isPathClear(board, startRow, startCol, endRow, endCol) {
+            const rStep = Math.sign(endRow - startRow), cStep = Math.sign(endCol - startCol);
+            let r = startRow + rStep, c = startCol + cStep;
+            while (r !== endRow || c !== endCol) { if (board[r][c] !== null) return false; r += rStep; c += cStep; }
+            return true;
+        }
+
+        function getPseudoLegalMoves(board, startRow, startCol) {
+            let moves = [];
+            const piece = board[startRow][startCol];
+            if (!piece) return moves;
+            const isWhitePiece = isWhite(piece);
+
+            for (let endRow = 0; endRow < 8; endRow++) {
+                for (let endCol = 0; endCol < 8; endCol++) {
+                    if (startRow === endRow && startCol === endCol) continue;
+                    const targetPiece = board[endRow][endCol];
+                    if (targetPiece && isWhite(targetPiece) === isWhitePiece) continue;
+
+                    const rowDiff = Math.abs(startRow - endRow), colDiff = Math.abs(startCol - endCol);
+                    const p = piece.toLowerCase();
+                    let isValid = false;
+
+                    if (p === 'p') {
+                        const dir = isWhitePiece ? -1 : 1, startRowPawn = isWhitePiece ? 6 : 1;
+                        if (startCol === endCol) {
+                            if (endRow === startRow + dir && targetPiece === null) isValid = true;
+                            if (endRow === startRow + 2 * dir && startRow === startRowPawn && targetPiece === null && board[startRow + dir][startCol] === null) isValid = true;
+                        } else if (rowDiff === 1 && colDiff === 1) {
+                            if (targetPiece !== null && endRow === startRow + dir) isValid = true;
+                            if (targetPiece === null && enPassantTarget && enPassantTarget.row === endRow && enPassantTarget.col === endCol) isValid = true;
+                        }
+                    }
+                    else if (p === 'k') { 
+                        if (rowDiff <= 1 && colDiff <= 1) isValid = true; 
+                        
+                        if (startRow === endRow && colDiff === 2 && targetPiece === null) {
+                            if (isWhitePiece && startRow === 7 && startCol === 4) {
+                                if (endCol === 6 && !whiteKingMoved && !whiteRookRightMoved && board[7][7] === 'R' && board[7][5] === null && board[7][6] === null) isValid = true;
+                                if (endCol === 2 && !whiteKingMoved && !whiteRookLeftMoved && board[7][0] === 'R' && board[7][1] === null && board[7][2] === null && board[7][3] === null) isValid = true;
+                            }
+                            if (!isWhitePiece && startRow === 0 && startCol === 4) {
+                                if (endCol === 6 && !blackKingMoved && !blackRookRightMoved && board[0][7] === 'r' && board[0][5] === null && board[0][6] === null) isValid = true;
+                                if (endCol === 2 && !blackKingMoved && !blackRookLeftMoved && board[0][0] === 'r' && board[0][1] === null && board[0][2] === null && board[0][3] === null) isValid = true;
+                            }
+                        }
+                    }
+                    else if (p === 'r') { if ((startRow === endRow || startCol === endCol) && isPathClear(board, startRow, startCol, endRow, endCol)) isValid = true; }
+                    else if (p === 'b') { if (rowDiff === colDiff && isPathClear(board, startRow, startCol, endRow, endCol)) isValid = true; }
+                    else if (p === 'n') { if ((rowDiff === 2 && colDiff === 1) || (rowDiff === 1 && colDiff === 2)) isValid = true; }
+                    else if (p === 'q') { if ((rowDiff === colDiff || startRow === endRow || startCol === endCol) && isPathClear(board, startRow, startCol, endRow, endCol)) isValid = true; }
+
+                    if (isValid) moves.push({ row: endRow, col: endCol });
+                }
+            }
+            return moves;
+        }
+
+        function findKing(board, isWhiteKing) {
+            const target = isWhiteKing ? 'K' : 'k';
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === target) return { row: r, col: c };
+            return null;
+        }
+
+        function isKingInCheck(board, isWhiteKing) {
+            const kingPos = findKing(board, isWhiteKing);
+            if (!kingPos) return false;
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                const piece = board[r][c];
+                if (piece && isWhite(piece) !== isWhiteKing) {
+                    if (getPseudoLegalMoves(board, r, c).some(m => m.row === kingPos.row && m.col === kingPos.col)) return true;
+                }
+            }
+            return false;
+        }
+
+        function getLegalMoves(board, startRow, startCol) {
+            const piece = board[startRow][startCol];
+            if (!piece) return [];
+            const isWhitePiece = isWhite(piece);
+            const legalMoves = [];
+
+            for (let move of getPseudoLegalMoves(board, startRow, startCol)) {
+                if (piece.toLowerCase() === 'k' && Math.abs(move.col - startCol) === 2) {
+                    let step = (move.col - startCol) > 0 ? 1 : -1;
+                    let simBoardTransit = cloneBoard(board);
+                    simBoardTransit[startRow][startCol + step] = piece;
+                    simBoardTransit[startRow][startCol] = null;
+                    
+                    if (isKingInCheck(board, isWhitePiece) || isKingInCheck(simBoardTransit, isWhitePiece)) continue;
+                }
+
+                const simBoard = cloneBoard(board);
+                if (piece.toLowerCase() === 'p' && (move.row === 0 || move.row === 7)) simBoard[move.row][move.col] = isWhitePiece ? 'Q' : 'q';
+                else simBoard[move.row][move.col] = piece;
+                
+                if (piece.toLowerCase() === 'p' && startCol !== move.col && board[move.row][move.col] === null) simBoard[startRow][move.col] = null;
+                
+                simBoard[startRow][startCol] = null;
+                if (!isKingInCheck(simBoard, isWhitePiece)) legalMoves.push(move);
+            }
+            return legalMoves;
+        }
+
+        function getAllLegalMoves(board, isWhiteTurn) {
+            let allMoves = [];
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                const piece = board[r][c];
+                if (piece && isWhite(piece) === isWhiteTurn) {
+                    let moves = getLegalMoves(board, r, c);
+                    for (let m of moves) allMoves.push({ startRow: r, startCol: c, endRow: m.row, endCol: m.col });
+                }
+            }
+            return allMoves;
+        }
+
+        function minimax(board, depth, alpha, beta, isMaximizing) {
+            let moves = getAllLegalMoves(board, isMaximizing);
+            if (moves.length === 0) { if (isKingInCheck(board, isMaximizing)) return isMaximizing ? -999999 : 999999; return 0; }
+            if (depth === 0) return evaluateBoard(board);
+
+            if (isMaximizing) {
+                let maxEval = -Infinity;
+                for (let move of moves) {
+                    let newBoard = cloneBoard(board);
+                    let piece = newBoard[move.startRow][move.startCol];
+                    if (piece.toLowerCase() === 'p' && (move.endRow === 0 || move.endRow === 7)) newBoard[move.endRow][move.endCol] = 'Q';
+                    else newBoard[move.endRow][move.endCol] = piece;
+                    if (piece.toLowerCase() === 'p' && move.startCol !== move.endCol && newBoard[move.endRow][move.endCol] === null) newBoard[move.startRow][move.endCol] = null;
+                    newBoard[move.startRow][move.startCol] = null;
+                    let evalScore = minimax(newBoard, depth - 1, alpha, beta, false);
+                    maxEval = Math.max(maxEval, evalScore); alpha = Math.max(alpha, evalScore);
+                    if (beta <= alpha) break; 
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (let move of moves) {
+                    let newBoard = cloneBoard(board);
+                    let piece = newBoard[move.startRow][move.startCol];
+                    if (piece.toLowerCase() === 'p' && (move.endRow === 0 || move.endRow === 7)) newBoard[move.endRow][move.endCol] = 'q';
+                    else newBoard[move.endRow][move.endCol] = piece;
+                    if (piece.toLowerCase() === 'p' && move.startCol !== move.endCol && newBoard[move.endRow][move.endCol] === null) newBoard[move.startRow][move.endCol] = null;
+                    newBoard[move.startRow][move.startCol] = null;
+                    let evalScore = minimax(newBoard, depth - 1, alpha, beta, true);
+                    minEval = Math.min(minEval, evalScore); beta = Math.min(beta, evalScore);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        function makeBotMove() {
+            if (gamePhase !== "PLAY") return;
+            const isBotTurn = isBotMode && ((isWhiteTurn && humanColor === 'b') || (!isWhiteTurn && humanColor === 'w'));
+            if (!isBotTurn) return;
+            
+            statusElement.innerText = "Бот думает...";
+            
+            setTimeout(() => {
+                let allMoves = getAllLegalMoves(boardState, isWhiteTurn);
+                let bestMove = null; let bestScore = isWhiteTurn ? -Infinity : Infinity;
+                
+                const depth = (isBotMode && currentBotType === 'legend') ? 3 : 2; 
+                
+                for (let move of allMoves) {
+                    let newBoard = cloneBoard(boardState);
+                    let piece = newBoard[move.startRow][move.startCol];
+                    if (piece.toLowerCase() === 'p' && (move.endRow === 0 || move.endRow === 7)) newBoard[move.endRow][move.endCol] = isWhiteTurn ? 'Q' : 'q';
+                    else newBoard[move.endRow][move.endCol] = piece;
+                    if (piece.toLowerCase() === 'p' && move.startCol !== move.endCol && newBoard[move.endRow][move.endCol] === null) newBoard[move.startRow][move.endCol] = null;
+                    newBoard[move.startRow][move.startCol] = null;
+                    let score = minimax(newBoard, depth - 1, -Infinity, Infinity, !isWhiteTurn); 
+                    score += Math.random() * 5;
+                    if (isWhiteTurn) { if (score > bestScore) { bestScore = score; bestMove = move; } }
+                    else { if (score < bestScore) { bestScore = score; bestMove = move; } }
+                }
+                if (bestMove) executeMove(bestMove.startRow, bestMove.startCol, bestMove.endRow, bestMove.endCol);
+            }, 100);
+        }
+
+        function checkGameOver(isWhiteTurn) {
+            let hasLegalMoves = false;
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                const piece = boardState[r][c];
+                if (piece && isWhite(piece) === isWhiteTurn) {
+                    if (getLegalMoves(boardState, r, c).length > 0) { hasLegalMoves = true; break; }
+                }
+                if (hasLegalMoves) break;
+            }
+            if (!hasLegalMoves) {
+                let isMate = isKingInCheck(boardState, isWhiteTurn);
+                if (isMate) {
+                    recordChecksAndMates(!isWhiteTurn, true); 
+                    endGame(isWhiteTurn ? "МАТ! Победили Черные!" : "МАТ! Победили Белые!", isWhiteTurn ? 'b' : 'w');
+                } else {
+                    endGame("ПАТ! Ничья.", null);
+                }
+                return true;
+            }
+            
+            if (checkDrawConditions()) return true;
+            
+            return false;
+        }
+
+        // --- ОТРИСОВКА ---
+      // Функция пересчета съеденных фигур (чтобы интерфейс не врал после отмены)
+function recalculateMaterialFromBoard() {
+    whiteCaptures = []; blackCaptures = [];
+    let initialPieces = { 'p': 8, 'n': 2, 'b': 2, 'r': 2, 'q': 1, 'P': 8, 'N': 2, 'B': 2, 'R': 2, 'Q': 1 };
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            let p = boardState[r][c];
+            if (p && p.toLowerCase() !== 'k') initialPieces[p]--;
+        }
+    }
+    for (let p in initialPieces) {
+        for (let i = 0; i < initialPieces[p]; i++) {
+            if (p === p.toUpperCase()) blackCaptures.push(p.toLowerCase());
+            else whiteCaptures.push(p.toUpperCase());
+        }
+    }
+    updateMaterialDisplay();
+}
+
+// Логика отмены хода
+function undoMove() {
+    if (gamePhase !== "PLAY" || undosLeft <= 0) return;
+    if (historySnapshots.length <= 1) return;
+
+    // Проверяем, не думает ли сейчас бот (чтобы не сломать игру)
+    const isBotTurn = isBotMode && ((isWhiteTurn && humanColor === 'b') || (!isWhiteTurn && humanColor === 'w'));
+    if (isBotTurn && historySnapshots.length < 3) return;
+
+    // Определяем, сколько ходов откатывать
+    let movesToPop = 1;
+    if (isBotMode) {
+        // Если сейчас ход игрока, значит бот только что сходил. Откатываем 2 хода (свой и бота).
+        movesToPop = (isWhiteTurn === (humanColor === 'w')) ? 2 : 1;
+    }
+    if (historySnapshots.length - movesToPop <= 0) movesToPop = historySnapshots.length - 1;
+
+    // Откатываем историю
+    for (let i = 0; i < movesToPop; i++) {
+        historySnapshots.pop();
+        moveHistoryText.pop();
+    }
+
+    // Восстанавливаем доску
+    boardState = JSON.parse(JSON.stringify(historySnapshots[historySnapshots.length - 1]));
+    recalculateMaterialFromBoard();
+
+    // Возвращаем ход игроку
+    if (isBotMode) isWhiteTurn = (humanColor === 'w');
+    else isWhiteTurn = !isWhiteTurn;
+
+    undosLeft--;
+    if (undosLeft === 0) {
+        document.getElementById('undo-btn').style.opacity = '0.3';
+        document.getElementById('undo-btn').style.pointerEvents = 'none';
+    }
+
+    // Сбрасываем визуальные эффекты
+    selectedSquare = null;
+    lastMove = null; 
+    enPassantTarget = null; 
+    currentViewingSnapshot = -1;
+    
+    statusElement.innerText = isWhiteTurn ? "Ход белых" : "Ход черных";
+    drawBoard();
+    renderHistory();
+    updateClocks();
+      }
+        function drawBoard() {
+            boardElement.innerHTML = '';
+            
+            let boardToDraw = currentViewingSnapshot !== -1 ? historySnapshots[currentViewingSnapshot] : boardState;
+            
+            let validMoves = (gamePhase === "PLAY" && selectedSquare && currentViewingSnapshot === -1) ? getLegalMoves(boardState, selectedSquare.row, selectedSquare.col) : [];
+            
+            const whiteKingPos = findKing(boardToDraw, true), blackKingPos = findKing(boardToDraw, false);
+            const whiteInCheck = gamePhase !== "DRAFT" && isKingInCheck(boardToDraw, true);
+            const blackInCheck = gamePhase !== "DRAFT" && isKingInCheck(boardToDraw, false);
+
+            for (let vr = 0; vr < 8; vr++) {
+                for (let vc = 0; vc < 8; vc++) {
+                    let r = boardFlipped ? 7 - vr : vr;
+                    let c = boardFlipped ? 7 - vc : vc;
+                    
+                    const square = document.createElement('div');
+                    square.classList.add('square');
+                    if ((vr + vc) % 2 === 0) square.classList.add('light'); else square.classList.add('dark');
+
+                    const piece = boardToDraw[r][c];
+                    if (piece) {
+                        let isPieceWhite = isWhite(piece);
+                        let pieceClass = isPieceWhite ? 'piece-white' : 'piece-black';
+                        let rotateClass = (!isBotMode && !isPieceWhite) ? 'rotate-180' : '';
+                        square.innerHTML = `<span class="${pieceClass} ${rotateClass}" style="display:inline-block;">${pieces[piece]}</span>`;
+                    }
+
+                    if (vr === 7) { let fileLabel = document.createElement('span'); fileLabel.className = 'coord-file'; fileLabel.innerText = files[c]; square.appendChild(fileLabel); }
+                    if (vc === 0) { let rankLabel = document.createElement('span'); rankLabel.className = 'coord-rank'; rankLabel.innerText = 8 - r; square.appendChild(rankLabel); }
+
+                    if (animatingSquare && animatingSquare.row === r && animatingSquare.col === c && currentViewingSnapshot === -1) square.classList.add('animate-move');
+                    if (selectedSquare && selectedSquare.row === r && selectedSquare.col === c && currentViewingSnapshot === -1) square.classList.add('selected');
+                    if ((whiteInCheck && whiteKingPos && whiteKingPos.row === r && whiteKingPos.col === c) ||
+                        (blackInCheck && blackKingPos && blackKingPos.row === r && blackKingPos.col === c)) square.classList.add('in-check');
+
+                    const moveInfo = validMoves.find(m => m.row === r && m.col === c);
+                    if (moveInfo) {
+                        // ВИЗУАЛЬНОЕ ИСПРАВЛЕНИЕ: Точка взятия на проходе показывается только если выделена пешка
+                        let isEnPassantVisual = false;
+                        if (selectedSquare && gamePhase === "PLAY") {
+                            const selPiece = boardState[selectedSquare.row][selectedSquare.col];
+                            if (selPiece && selPiece.toLowerCase() === 'p') {
+                                if (enPassantTarget && enPassantTarget.row === r && enPassantTarget.col === c) {
+                                    isEnPassantVisual = true;
+                                }
+                            }
+                        }
+                        
+                        if (piece !== null || isEnPassantVisual) square.classList.add('capture-move');
+                        else square.classList.add('valid-move');
+                    }
+                    
+                    if (lastMove && currentViewingSnapshot === -1 && ((lastMove.startRow === r && lastMove.startCol === c) || (lastMove.endRow === r && lastMove.endCol === c))) {
+                        if (lastMove.color === 'w') square.classList.add('last-move-white');
+                        else square.classList.add('last-move-black');
+                    }
+
+                    square.addEventListener('click', () => {
+                        if (currentViewingSnapshot !== -1) return; 
+                        vibrate(10);
+                        if (gamePhase === "PLACE_WHITE" || gamePhase === "PLACE_BLACK") handlePlacementClick(r, c);
+                        else if (gamePhase === "PLAY") handleGameClick(r, c);
+                    });
+                    boardElement.appendChild(square);
+                }
+            }
+            setTimeout(() => { animatingSquare = null; }, 300);
+        }
+
+        // --- ИСТОРИЯ ХОДОВ ---
+        function recordMove(startRow, startCol, endRow, endCol, piece, isCapture) {
+            const startPos = files[startCol] + (8 - startRow);
+            const endPos = files[endCol] + (8 - endRow);
+            let pieceLetter = piece.toUpperCase(); if (pieceLetter === 'P') pieceLetter = '';
+            let moveStr = pieceLetter + startPos + (isCapture ? 'x' : '-') + endPos;
+            
+            if (piece.toLowerCase() === 'k' && Math.abs(startCol - endCol) === 2) {
+                moveStr = (endCol === 6) ? "O-O" : "O-O-O";
+            }
+            
+            moveHistoryText.push(moveStr);
+            historySnapshots.push(JSON.parse(JSON.stringify(boardState)));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            moveHistoryDiv.innerHTML = '';
+            for (let i = 0; i < moveHistoryText.length; i += 2) {
+                const moveNum = (i / 2) + 1;
+                const whiteMove = moveHistoryText[i];
+                const blackMove = moveHistoryText[i + 1] || '';
+                
+                const row = document.createElement('div');
+                row.classList.add('history-row');
+                if (currentViewingSnapshot === i + 1) row.classList.add('active-view');
+                
+                let clickable = (gamePhase === "GAME_OVER");
+                let wClass = clickable ? 'clickable-history' : '';
+                let bClass = (clickable && blackMove) ? 'clickable-history' : '';
+                
+                let wData = clickable ? `data-index="${i + 1}"` : '';
+                let bData = (clickable && blackMove) ? `data-index="${i + 2}"` : '';
+                
+                let wSpan = `<span class="move-w ${wClass}" ${wData}>${whiteMove}</span>`;
+                let bSpan = blackMove ? `<span class="move-b ${bClass}" ${bData}>${blackMove}</span>` : '';
+                
+                row.innerHTML = `<span class="move-num">${moveNum}.</span> ${wSpan} ${bSpan}`;
+                moveHistoryDiv.appendChild(row);
+            }
+            moveHistoryContainer.scrollTop = moveHistoryContainer.scrollHeight; 
+        }
+
+        function viewSnapshot(index) {
+            if (gamePhase !== "GAME_OVER" || index >= historySnapshots.length) return;
+            vibrate(15);
+            currentViewingSnapshot = index;
+            
+            document.querySelectorAll('.history-row').forEach(r => r.classList.remove('active-view'));
+            let visualIdx = index - 1; 
+            let rowIdx = Math.floor(visualIdx / 2);
+            if (moveHistoryDiv.children[rowIdx]) {
+                moveHistoryDiv.children[rowIdx].classList.add('active-view');
+            }
+            
+            statusElement.innerText = `Просмотр (Ход ${index}/${historySnapshots.length - 1}). Нажмите на последний ход для возврата.`;
+            drawBoard();
+
+            let whiteToMove = (index % 2 === 0);
+            updateEvalBar(historySnapshots[index], whiteToMove);
+        }
+
+        // --- ВЫПОЛНЕНИЕ ХОДА ---
+        function handleGameClick(row, col) {
+            const isBotTurn = isBotMode && ((isWhiteTurn && humanColor === 'b') || (!isWhiteTurn && humanColor === 'w'));
+            if (isBotTurn) return; 
+
+            const clickedPiece = boardState[row][col];
+            if (selectedSquare === null) {
+                if (clickedPiece !== null) {
+                    if (isWhiteTurn && !isWhite(clickedPiece)) return;
+                    if (!isWhiteTurn && isWhite(clickedPiece)) return;
+                    selectedSquare = { row, col }; drawBoard();
+                }
+            } else {
+                const startRow = selectedSquare.row, startCol = selectedSquare.col;
+                if (startRow === row && startCol === col) { selectedSquare = null; drawBoard(); return; }
+                const validMoves = getLegalMoves(boardState, startRow, startCol);
+                const move = validMoves.find(m => m.row === row && m.col === col);
+                if (move) executeMove(startRow, startCol, row, col);
+                else { selectedSquare = null; drawBoard(); }
+            }
+        }
+
+        function executeMove(startRow, startCol, row, col) {
+            const piece = boardState[startRow][startCol];
+            const targetPiece = boardState[row][col];
+            const p = piece.toLowerCase();
+            
+            let isEnPassant = (p === 'p' && startCol !== col && targetPiece === null);
+
+            if (targetPiece || isEnPassant) {
+                playSound('capture');
+                vibrate(40);
+                let capturedPiece = targetPiece;
+                if (isEnPassant) capturedPiece = isWhite(piece) ? 'p' : 'P'; 
+                if (isWhite(piece)) whiteCaptures.push(capturedPiece); else blackCaptures.push(capturedPiece);
+                updateMaterialDisplay();
+                
+                if (isBotMode && gameType === 'draft' && isWhite(piece) === (humanColor === 'w')) {
+                    let bType = currentBotType === 'legend' ? 'legend' : 'normal';
+                    let attacker = p.toUpperCase();
+                    let defender = capturedPiece.toUpperCase();
+                    if (stats[bType].pieces[attacker] && stats[bType].pieces[attacker].caps[defender] !== undefined) {
+                        stats[bType].pieces[attacker].caps[defender]++;
+                        saveData();
+                      if (defender === 'N') bpTrackQuest('eatKnight', 1);
+else if (defender === 'B') bpTrackQuest('eatBishop', 1);
+else if (defender === 'R') bpTrackQuest('eatRook', 1);
+else if (defender === 'Q') bpTrackQuest('eatQueen', 1);
+else if (defender === 'P') bpTrackQuest('eatPawn', 1);
+if (isEnPassant) bpTrackQuest('enPassant', 1);
+                    }
+                }
+            } else {
+                playSound('move');
+                vibrate(15);
+            }
+
+            if (p === 'p' || targetPiece || isEnPassant) halfMoveClock = 0;
+            else halfMoveClock++;
+
+            if (isEnPassant) boardState[startRow][col] = null;
+
+            enPassantTarget = null;
+            if (p === 'p' && Math.abs(startRow - row) === 2) enPassantTarget = { row: startRow + (row - startRow) / 2, col: col };
+
+            lastMove = { startRow, startCol, endRow: row, endCol: col, color: isWhite(piece) ? 'w' : 'b' };
+            animatingSquare = { row, col };
+            
+            if (p === 'k' && Math.abs(startCol - col) === 2) {
+                if (col === 6) { boardState[startRow][5] = boardState[startRow][7]; boardState[startRow][7] = null; }
+                else if (col === 2) { boardState[startRow][3] = boardState[startRow][0]; boardState[startRow][0] = null; }
+            }
+
+            if (p === 'k') { if (isWhite(piece)) whiteKingMoved = true; else blackKingMoved = true; }
+            if (p === 'r') {
+                if (isWhite(piece)) { if (startCol === 0) whiteRookLeftMoved = true; if (startCol === 7) whiteRookRightMoved = true; }
+                else { if (startCol === 0) blackRookLeftMoved = true; if (startCol === 7) blackRookRightMoved = true; }
+            }
+
+            if (p === 'p' && (row === 0 || row === 7)) {
+                if (isBotMode && (isWhite(piece) !== (humanColor === 'w'))) {
+                    boardState[row][col] = isWhite(piece) ? 'Q' : 'q';
+                    finishTurn(startRow, startCol, row, col, piece, targetPiece, isEnPassant);
+                } else {
+                    pendingPromotion = { startRow, startCol, row, col, piece, targetPiece, isEnPassant };
+                    document.getElementById('promotion-modal').style.display = 'block';
+                }
+                return;
+            }
+
+            boardState[row][col] = piece;
+            boardState[startRow][startCol] = null;
+            
+            finishTurn(startRow, startCol, row, col, piece, targetPiece, isEnPassant);
+        }
+
+        function finishTurn(startRow, startCol, row, col, piece, targetPiece, isEnPassant) {
+            selectedSquare = null;
+            isWhiteTurn = !isWhiteTurn;
+            
+            if (currentViewingSnapshot !== -1) currentViewingSnapshot = -1;
+            
+            if (timeControl > 0) {
+                if (isWhiteTurn) blackTime += increment;
+                else whiteTime += increment;
+            }
+
+            positionHistory.push(getBoardKey());
+
+            recordMove(startRow, startCol, row, col, piece, targetPiece !== null || isEnPassant);
+            drawBoard();
+
+            const isOver = checkGameOver(isWhiteTurn);
+            if (!isOver) {
+                updateClocks();
+                let inCheck = isKingInCheck(boardState, isWhiteTurn);
+                if (inCheck) {
+                    recordChecksAndMates(!isWhiteTurn, false); 
+                    statusElement.innerText = isWhiteTurn ? "ШАХ Черным!" : "ШАХ Белым!";
+                } else {
+                    statusElement.innerText = isWhiteTurn ? "Ход черных" : "Ход белых";
+                }
+                if (isBotMode) makeBotMove();
+            }
+        }
+
+        function finishPromotion(choice) {
+            if (!pendingPromotion) return;
+            vibrate(30);
+            let { startRow, startCol, row, col, piece, targetPiece, isEnPassant } = pendingPromotion;
+            
+            let newPiece = isWhite(piece) ? choice.toUpperCase() : choice.toLowerCase();
+            boardState[row][col] = newPiece;
+            boardState[startRow][startCol] = null;
+            
+            if (isBotMode && gameType === 'draft' && isWhite(piece) === (humanColor === 'w')) {
+                let bType = currentBotType === 'legend' ? 'legend' : 'normal';
+                stats[bType].promotions[choice.toUpperCase()]++;
+                saveData();
+              bpTrackQuest('promote', 1);
+            }
+            
+            document.getElementById('promotion-modal').style.display = 'none';
+            pendingPromotion = null;
+          
+            
+            finishTurn(startRow, startCol, row, col, piece, targetPiece, isEnPassant);
+        }
+
+        function updateMaterialDisplay() {
+            let whiteScore = 0, blackScore = 0, wStr = '', bStr = '';
+            const outlinePieces = { 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟', 'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔', 'P': '♙' };
+            whiteCaptures.forEach(p => { wStr += outlinePieces[p]; whiteScore += displayValues[p.toLowerCase()]; });
+            blackCaptures.forEach(p => { bStr += outlinePieces[p]; blackScore += displayValues[p.toLowerCase()]; });
+            document.getElementById('white-captures').innerText = wStr; 
+            document.getElementById('black-captures').innerText = bStr;
+
+            const diff = whiteScore - blackScore;
+            const wAdv = document.getElementById('white-advantage');
+            const bAdv = document.getElementById('black-advantage');
+            if (diff > 0) { wAdv.innerText = `+${diff}`; wAdv.className = 'advantage adv-positive'; bAdv.innerText = ''; } 
+            else if (diff < 0) { bAdv.innerText = `+${Math.abs(diff)}`; bAdv.className = 'advantage adv-positive'; wAdv.innerText = ''; } 
+            else { wAdv.innerText = ''; bAdv.innerText = ''; }
+        }
+
+        // Инициализация
+      // --- ТАБЛИЦА ЛИДЕРОВ ---
+let fakePlayers = [];
+try {
+    const raw = localStorage.getItem('fakeLeaderboard');
+    fakePlayers = raw ? JSON.parse(raw) : [];
+} catch(e) { fakePlayers = []; }
+
+if (!Array.isArray(fakePlayers) || fakePlayers.length === 0) {
+    fakePlayers = [];
+    const names = ['Magnus', 'Hikaru', 'Kasparov', 'Fischer', 'Botvinnik', 'Tal', 'Alekhine', 'Capablanca', 'Carlsen', 'Nakamura', 'Karpov', 'Gukesh', 'Ding', 'Nepo', 'Firouzja'];
+    const avatars = ['🦁', '🐯', '🐺', '🦊', '🐻', '🐨', '🐸', '🐵', '🦅', '🦉', '🐉', '🤖', '👑', '🧙‍♂️', '🥷'];
+    for (let i = 0; i < 99; i++) {
+        let randomName = names[Math.floor(Math.random() * names.length)] + '_' + Math.floor(Math.random() * 99);
+        let randomCups = Math.floor(Math.random() * 2500) + 10;
+        let randomAvatar = avatars[Math.floor(Math.random() * avatars.length)];
+        fakePlayers.push({
+            nickname: randomName,
+            cups: randomCups,
+            avatar: randomAvatar,
+            id: '#' + Math.random().toString(36).substring(2, 6).toUpperCase()
+        });
+    }
+    try { localStorage.setItem('fakeLeaderboard', JSON.stringify(fakePlayers)); } catch(e) {}
+      }
+function showLeaderboard() {
+    document.getElementById('leaderboard-screen').classList.add('visible');
+    renderLeaderboardList();
+    updateLbHeader();
+}
+
+function updateLbHeader() {
+    document.getElementById('lb-avatar').innerText = playerProfile.avatar;
+    document.getElementById('lb-nickname').innerText = playerProfile.nickname;
+}
+
+function renderLeaderboardList() {
+    let fullList = [...fakePlayers];
+    fullList.push({
+        nickname: playerProfile.nickname,
+        cups: cups,
+        avatar: playerProfile.avatar,
+        id: playerProfile.id,
+        isMe: true
+    });
+    fullList.sort((a, b) => b.cups - a.cups);
+    fullList = fullList.slice(0, 100);
+
+    let html = '';
+    fullList.forEach((p, index) => {
+        let rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : '';
+        let meClass = p.isMe ? 'me' : '';
+        let rankText = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : (index + 1);
+        html += `
+            <div class="lb-item ${rankClass} ${meClass}">
+                <div class="lb-rank">${rankText}</div>
+                <div class="lb-avatar">${p.avatar}</div>
+                <div class="lb-name">${p.nickname}</div>
+                <div class="lb-cups">${p.cups} 🏆</div>
+            </div>
+        `;
+    });
+    document.getElementById('leaderboard-list').innerHTML = html;
+      }
+// Глобальный перехватчик кликов для истории партий (усиленная версия)
+document.getElementById('move-history-container').addEventListener('click', function(e) {
+    if (gamePhase !== "GAME_OVER") return;
+
+    let target = e.target;
+    while (target && target !== this) {
+        if (target.classList && target.classList.contains('clickable-history')) {
+            const index = parseInt(target.getAttribute('data-index'));
+            if (!isNaN(index)) {
+                viewSnapshot(index);
+            }
+            break;
+        }
+        target = target.parentElement;
+    }
+});
+
+// --- ЧАСЫ ПО МСК ---
+function updateMskClock() {
+    const now = new Date();
+    const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const msk = new Date(utcMs + 3 * 3600000);
+
+    const dd = String(msk.getDate()).padStart(2, '0');
+    const mo = String(msk.getMonth() + 1).padStart(2, '0');
+    const yyyy = msk.getFullYear();
+    const hh = String(msk.getHours()).padStart(2, '0');
+    const mm = String(msk.getMinutes()).padStart(2, '0');
+    const ss = String(msk.getSeconds()).padStart(2, '0');
+
+    const mainEl = document.getElementById('msk-clock-main');
+    const lbEl = document.getElementById('msk-clock-lb');
+
+    if (mainEl) mainEl.innerText = `${hh}:${mm}:${ss} МСК · ${dd}.${mo}.${yyyy}`;
+    if (lbEl) lbEl.innerText = `${hh}:${mm} МСК`;
+      }
+setInterval(updateMskClock, 1000);
+updateMskClock();
+
+// --- БАТЛ ПАСС ---
+const BP_START = new Date('2026-12-18T00:00:00+03:00').getTime();
+const BP_END = new Date('2027-01-07T23:59:59+03:00').getTime();
+const BP_POINTS_PER_LEVEL = 1000;
+const BP_MAX_LEVEL = 21;
+const BP_DAILY_POINTS = 200;
+const BP_WEEKLY_POINTS = 1000;
+
+const bpRewards = [
+    { level: 1, type: 'cups', amount: 1 }, { level: 2, type: 'cups', amount: 2 },
+    { level: 3, type: 'cups', amount: 3 }, { level: 4, type: 'cups', amount: 4 },
+    { level: 5, type: 'cups', amount: 5 }, { level: 6, type: 'cups', amount: 6 },
+    { level: 7, type: 'cups', amount: 7 }, { level: 8, type: 'cups', amount: 8 },
+    { level: 9, type: 'cups', amount: 9 },
+    { level: 10, type: 'skin', key: 'newyear', name: 'Новогодний скин фигур' },
+    { level: 11, type: 'cups', amount: 1 }, { level: 12, type: 'cups', amount: 2 },
+    { level: 13, type: 'cups', amount: 3 }, { level: 14, type: 'cups', amount: 4 },
+    { level: 15, type: 'cups', amount: 5 }, { level: 16, type: 'cups', amount: 6 },
+    { level: 17, type: 'cups', amount: 7 }, { level: 18, type: 'cups', amount: 8 },
+    { level: 19, type: 'cups', amount: 9 }, { level: 20, type: 'cups', amount: 10 },
+    { level: 21, type: 'theme', key: 'newyear', name: 'Новогодняя доска' }
+];
+
+const bpDailyQuestSets = {
+    1: [{ id: 'win2', text: 'Победите обычного бота 2 раза', target: 2, type: 'winNormalBot' }, { id: 'eat3n', text: 'Съешьте 3 коня', target: 3, type: 'eatKnight' }, { id: 'prom1', text: 'Проведите 1 пешку', target: 1, type: 'promote' }],
+    2: [{ id: 'mateq', text: 'Поставьте мат ферзём', target: 1, type: 'mateQueen' }, { id: 'eat3b', text: 'Съешьте 3 слона', target: 3, type: 'eatBishop' }, { id: 'ch5', text: 'Дайте 5 шахов', target: 5, type: 'giveCheck' }],
+    3: [{ id: 'win3', text: 'Победите обычного бота 3 раза', target: 3, type: 'winNormalBot' }, { id: 'eat8p', text: 'Съешьте 8 пешек', target: 8, type: 'eatPawn' }, { id: 'ep1', text: 'Совершите взятие на проходе', target: 1, type: 'enPassant' }],
+    4: [{ id: 'mater', text: 'Поставьте мат ладьёй', target: 1, type: 'mateRook' }, { id: 'eat3r', text: 'Съешьте 3 ладьи', target: 3, type: 'eatRook' }, { id: 'ch6', text: 'Дайте 6 шахов', target: 6, type: 'giveCheck' }],
+    5: [{ id: 'win2', text: 'Победите обычного бота 2 раза', target: 2, type: 'winNormalBot' }, { id: 'eat2q', text: 'Съешьте 2 ферзя', target: 2, type: 'eatQueen' }, { id: 'ep1', text: 'Совершите взятие на проходе', target: 1, type: 'enPassant' }],
+    6: [{ id: 'mateq', text: 'Поставьте мат ферзём', target: 1, type: 'mateQueen' }, { id: 'eat4n', text: 'Съешьте 4 коня', target: 4, type: 'eatKnight' }, { id: 'ch5', text: 'Дайте 5 шахов', target: 5, type: 'giveCheck' }],
+    7: [{ id: 'win2', text: 'Победите обычного бота 2 раза', target: 2, type: 'winNormalBot' }, { id: 'eat10p', text: 'Съешьте 10 пешек', target: 10, type: 'eatPawn' }, { id: 'ep1', text: 'Совершите взятие на проходе', target: 1, type: 'enPassant' }]
+};
+
+const bpWeeklyQuestSets = {
+    1: [{ id: 'w1win10', text: 'Победите бота 10 раз', target: 10, type: 'winNormalBot' }, { id: 'w1eat100p', text: 'Съешьте 100 пешек', target: 100, type: 'eatPawn' }, { id: 'w1ch75', text: 'Дайте 75 шахов', target: 75, type: 'giveCheck' }],
+    2: [{ id: 'w2mateq10', text: 'Поставьте мат ферзём 10 раз', target: 10, type: 'mateQueen' }, { id: 'w2eat25n', text: 'Съешьте 25 коней', target: 25, type: 'eatKnight' }, { id: 'w2ep5', text: 'Совершите взятие на проходе 5 раз', target: 5, type: 'enPassant' }],
+    3: [{ id: 'w3mater5', text: 'Поставьте мат ладьёй 5 раз', target: 5, type: 'mateRook' }, { id: 'w3eat25b', text: 'Съешьте 25 слонов', target: 25, type: 'eatBishop' }, { id: 'w3prom3', text: 'Проведите 3 пешки', target: 3, type: 'promote' }]
+};
+
+let battlePass = { points: 0, claimedLevels: [], dailyDate: '', dailyProgress: {}, dailyClaimed: [], weeklyProgress: {}, weeklyClaimed: [], currentTab: 'rewards' };
+try {
+    const raw = localStorage.getItem('chessBattlePass');
+    if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+            battlePass.points = parsed.points || 0;
+            battlePass.claimedLevels = Array.isArray(parsed.claimedLevels) ? parsed.claimedLevels : [];
+            battlePass.dailyDate = parsed.dailyDate || '';
+            battlePass.dailyProgress = parsed.dailyProgress || {};
+            battlePass.dailyClaimed = Array.isArray(parsed.dailyClaimed) ? parsed.dailyClaimed : [];
+            battlePass.weeklyProgress = parsed.weeklyProgress || {};
+            battlePass.weeklyClaimed = Array.isArray(parsed.weeklyClaimed) ? parsed.weeklyClaimed : [];
+            battlePass.currentTab = parsed.currentTab || 'rewards';
+        }
+    }
+} catch(e) {}
+
+function saveBP() { try { localStorage.setItem('chessBattlePass', JSON.stringify(battlePass)); } catch(e) {} }
+function bpDayNum() { const n = Date.now(); if (n < BP_START) return 0; return Math.floor((n - BP_START) / 86400000) + 1; }
+function bpDayType() { const d = bpDayNum(); if (d < 1) return 1; return ((d - 1) % 7) + 1; }
+function bpDateKey() { const d = bpDayNum(); if (d < 1) return ''; const dt = new Date(BP_START + (d - 1) * 86400000); const m = new Date(dt.getTime() + 3 * 3600000); return m.getUTCFullYear() + '-' + String(m.getUTCMonth() + 1).padStart(2, '0') + '-' + String(m.getUTCDate()).padStart(2, '0'); }
+function bpRefreshDaily() { const k = bpDateKey(); if (battlePass.dailyDate !== k) { battlePass.dailyDate = k; battlePass.dailyProgress = {}; battlePass.dailyClaimed = []; saveBP(); } }
+function bpIsBefore() { return Date.now() < BP_START; }
+function bpIsAfter() { return Date.now() > BP_END; }
+function bpIsActive() { const n = Date.now(); return n >= BP_START && n <= BP_END; }
+function bpActiveWeeks() { const d = bpDayNum(); const w = []; if (d >= 1) w.push(1); if (d >= 8) w.push(2); if (d >= 15) w.push(3); return w; }
+function bpLevel() { return Math.min(BP_MAX_LEVEL, Math.floor(battlePass.points / BP_POINTS_PER_LEVEL)); }
+function bpProgressPercent() { if (battlePass.points >= BP_MAX_LEVEL * BP_POINTS_PER_LEVEL) return 100; return ((battlePass.points % BP_POINTS_PER_LEVEL) / BP_POINTS_PER_LEVEL) * 100; }
+
+function bpTrackQuest(type, amount = 1) {
+    if (!isBotMode || gameType !== 'draft') return;
+    if (!bpIsActive()) return;
+    bpRefreshDaily();
+    let toastShown = false;
+
+    const dayType = bpDayType();
+    (bpDailyQuestSets[dayType] || []).forEach(q => {
+        if (q.type !== type) return;
+        if (battlePass.dailyClaimed.includes(q.id)) return;
+        const cur = battlePass.dailyProgress[q.id] || 0;
+        if (cur >= q.target) return;
+        const next = Math.min(q.target, cur + amount);
+        battlePass.dailyProgress[q.id] = next;
+        if (next >= q.target && cur < q.target) { showToast('Ежедневный квест выполнен!', 'Заберите награду в Батл Пассе'); toastShown = true; }
+    });
+
+    bpActiveWeeks().forEach(w => {
+        if (!battlePass.weeklyProgress[w]) battlePass.weeklyProgress[w] = {};
+        (bpWeeklyQuestSets[w] || []).forEach(q => {
+            if (q.type !== type) return;
+            const ck = w + '-' + q.id;
+            if (battlePass.weeklyClaimed.includes(ck)) return;
+            const cur = battlePass.weeklyProgress[w][q.id] || 0;
+            if (cur >= q.target) return;
+            const next = Math.min(q.target, cur + amount);
+            battlePass.weeklyProgress[w][q.id] = next;
+            if (next >= q.target && cur < q.target) { showToast('Недельный квест выполнен!', 'Заберите награду в Батл Пассе'); toastShown = true; }
+        });
+    });
+
+    saveBP();
+    if (toastShown) {
+        const sc = document.getElementById('battlepass-screen');
+        if (sc && sc.classList.contains('visible')) renderBattlePass();
+    }
+}
+
+function openBattlePass() {
+    if (bpIsBefore()) {
+        document.getElementById('bp-inactive-text').innerText = 'Батл Пасс начнётся в 0:00 18 декабря';
+        document.getElementById('bp-inactive-modal').style.display = 'flex';
+        return;
+    }
+    if (bpIsAfter()) {
+        document.getElementById('bp-inactive-text').innerText = 'Батл Пасс окончен. Скачайте новейшую версию';
+        document.getElementById('bp-inactive-modal').style.display = 'flex';
+        return;
+    }
+    bpRefreshDaily();
+    document.getElementById('battlepass-screen').classList.add('visible');
+    renderBattlePass();
+}
+
+function closeBPInactiveModal() {
+    document.getElementById('bp-inactive-modal').style.display = 'none';
+    document.getElementById('main-menu').style.display = 'flex';
+}
+
+function closeBattlePass() { document.getElementById('battlepass-screen').classList.remove('visible'); }
+
+function switchBPTab(tab) {
+    battlePass.currentTab = tab;
+    saveBP();
+    document.getElementById('bp-tab-rewards').classList.toggle('active', tab === 'rewards');
+    document.getElementById('bp-tab-quests').classList.toggle('active', tab === 'quests');
+    renderBattlePass();
+}
+
+function renderBattlePass() {
+    const level = bpLevel();
+    document.getElementById('bp-level-num').innerText = level;
+    document.getElementById('bp-progress-fill').style.width = bpProgressPercent() + '%';
+    const content = document.getElementById('bp-content');
+    if (battlePass.currentTab === 'rewards') renderBPRewards(content);
+    else renderBPQuests(content);
+}
+
+function renderBPRewards(container) {
+    let html = '';
+    bpRewards.forEach(r => {
+        const claimed = battlePass.claimedLevels.includes(r.level);
+        const needed = r.level * BP_POINTS_PER_LEVEL;
+        const available = !claimed && battlePass.points >= needed;
+        const cls = claimed ? 'claimed' : (available ? 'available' : 'locked');
+        let btn;
+        if (claimed) btn = '<button class="bp-reward-btn claimed-btn" disabled>✓ Получено</button>';
+        else if (available) btn = `<button class="bp-reward-btn" onclick="claimBPReward(${r.level})">Получить</button>`;
+        else btn = `<span style="color:#888; font-size:11px;">Нужно ${needed} очков</span>`;
+        const text = r.type === 'cups' ? `🏆 +${r.amount} кубк.` : (r.type === 'skin' ? `❄️ ${r.name}` : `🎄 ${r.name}`);
+        html += `<div class="bp-reward-row ${cls}"><span class="bp-reward-level">Ур. ${r.level}</span><span class="bp-reward-desc">${text}</span>${btn}</div>`;
+    });
+    container.innerHTML = html;
+}
+
+function renderBPQuests(container) {
+    bpRefreshDaily();
+    let html = '';
+    const dayType = bpDayType();
+    html += `<div class="bp-section-title"><span>Ежедневные квесты</span><span class="bp-timer" id="bp-daily-timer"></span></div>`;
+    (bpDailyQuestSets[dayType] || []).forEach(q => {
+        const pr = battlePass.dailyProgress[q.id] || 0;
+        const cl = battlePass.dailyClaimed.includes(q.id);
+        const done = pr >= q.target;
+        const cls = cl ? 'claimed' : (done ? 'done' : '');
+        const pct = Math.min(100, (pr / q.target) * 100);
+        const btn = cl ? '<button class="bp-quest-btn claimed-btn" disabled>✓ Получено</button>' : (done ? `<button class="bp-quest-btn" onclick="claimDailyQuest('${q.id}')">Получить +200</button>` : '<span style="color:#888; font-size:11px;">В процессе...</span>');
+        html += `<div class="bp-quest-card ${cls}"><div class="bp-quest-title">${q.text}</div><div class="bp-quest-progress">${pr} / ${q.target}</div><div class="bp-quest-bar"><div class="bp-quest-bar-fill" style="width:${pct}%"></div></div>${btn}</div>`;
+    });
+    html += `<div class="bp-section-title"><span>Еженедельные квесты</span><span class="bp-timer" id="bp-weekly-timer"></span></div>`;
+    const active = bpActiveWeeks();
+    for (let w = 1; w <= 3; w++) {
+        html += `<div class="bp-week-header">Неделя ${w}</div>`;
+        if (!active.includes(w)) {
+            const txt = w === 2 ? 'Откроется 25 декабря в 0:00' : 'Откроется 1 января в 0:00';
+            html += `<div class="bp-week-locked">🔒 ${txt}</div>`;
+            continue;
+        }
+        if (!battlePass.weeklyProgress[w]) battlePass.weeklyProgress[w] = {};
+        (bpWeeklyQuestSets[w] || []).forEach(q => {
+            const pr = battlePass.weeklyProgress[w][q.id] || 0;
+            const ck = w + '-' + q.id;
+            const cl = battlePass.weeklyClaimed.includes(ck);
+            const done = pr >= q.target;
+            const cls = cl ? 'claimed' : (done ? 'done' : '');
+            const pct = Math.min(100, (pr / q.target) * 100);
+            const btn = cl ? '<button class="bp-quest-btn claimed-btn" disabled>✓ Получено</button>' : (done ? `<button class="bp-quest-btn" onclick="claimWeeklyQuest(${w}, '${q.id}')">Получить +1000</button>` : '<span style="color:#888; font-size:11px;">В процессе...</span>');
+            html += `<div class="bp-quest-card ${cls}"><div class="bp-quest-title">${q.text}</div><div class="bp-quest-progress">${pr} / ${q.target}</div><div class="bp-quest-bar"><div class="bp-quest-bar-fill" style="width:${pct}%"></div></div>${btn}</div>`;
+        });
+    }
+    container.innerHTML = html;
+    updateBPTimers();
+}
+
+function formatBPTime(ms) {
+    if (ms <= 0) return '0:00:00';
+    const s = Math.floor(ms / 1000);
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    return d > 0 ? `${d}д ${h}ч ${m}м` : `${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+}
+
+function updateBPTimers() {
+    const dt = document.getElementById('bp-daily-timer');
+    if (dt) {
+        const now = Date.now();
+        const nowMsk = new Date(now + 3 * 3600000);
+        const nm = new Date(nowMsk);
+        nm.setUTCHours(24, 0, 0, 0);
+        dt.innerText = '⏱ ' + formatBPTime(nm.getTime() - 3 * 3600000 - now);
+    }
+    const wt = document.getElementById('bp-weekly-timer');
+    if (wt) wt.innerText = 'До конца БП: ' + formatBPTime(BP_END - Date.now());
+}
+
+function claimDailyQuest(id) {
+    if (battlePass.dailyClaimed.includes(id)) return;
+    const q = (bpDailyQuestSets[bpDayType()] || []).find(x => x.id === id);
+    if (!q) return;
+    if ((battlePass.dailyProgress[id] || 0) < q.target) return;
+    battlePass.dailyClaimed.push(id);
+    battlePass.points += BP_DAILY_POINTS;
+    saveBP();
+    showToast('+200 очков БП', 'Ежедневный квест выполнен');
+    renderBattlePass();
+}
+
+function claimWeeklyQuest(w, id) {
+    const ck = w + '-' + id;
+    if (battlePass.weeklyClaimed.includes(ck)) return;
+    if (!battlePass.weeklyProgress[w]) return;
+    const q = (bpWeeklyQuestSets[w] || []).find(x => x.id === id);
+    if (!q) return;
+    if ((battlePass.weeklyProgress[w][id] || 0) < q.target) return;
+    battlePass.weeklyClaimed.push(ck);
+    battlePass.points += BP_WEEKLY_POINTS;
+    saveBP();
+    showToast('+1000 очков БП', 'Недельный квест выполнен');
+    renderBattlePass();
+}
+
+function claimBPReward(level) {
+    if (battlePass.claimedLevels.includes(level)) return;
+    if (battlePass.points < level * BP_POINTS_PER_LEVEL) return;
+    const r = bpRewards.find(x => x.level === level);
+    if (!r) return;
+    battlePass.claimedLevels.push(level);
+    if (r.type === 'cups') {
+        cups += r.amount;
+        saveData();
+        updateCupUI();
+        animateCups('win', r.amount);
+        checkAchievements();
+        showToast(`+${r.amount} кубков`, `Уровень ${level} БП`);
+    } else if (r.type === 'skin') {
+        if (!dailyRewards.unlockedSkins.includes(r.key)) dailyRewards.unlockedSkins.push(r.key);
+        saveDailyRewards();
+        updateLocksUI();
+        updateNewyearSkinVisibility();
+        showToast('Скин получен!', r.name);
+    } else if (r.type === 'theme') {
+        if (!dailyRewards.unlockedThemes.includes(r.key)) dailyRewards.unlockedThemes.push(r.key);
+        saveDailyRewards();
+        updateLocksUI();
+        updateNewyearSkinVisibility();
+        showToast('Тема получена!', r.name);
+    }
+    saveBP();
+    renderBattlePass();
+}
+
+function updateNewyearSkinVisibility() {
+    const sb = document.getElementById('skin-newyear-btn');
+    const tb = document.getElementById('theme-newyear-btn');
+    if (sb) sb.style.display = dailyRewards.unlockedSkins.includes('newyear') ? 'block' : 'none';
+    if (tb) tb.style.display = dailyRewards.unlockedThemes.includes('newyear') ? 'block' : 'none';
+      }
+
+// --- ЧАСЫ ПО МСК ---
+function updateMskClock() {
+    const now = new Date();
+    const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const msk = new Date(utcMs + 3 * 3600000);
+
+    const dd = String(msk.getDate()).padStart(2, '0');
+    const mo = String(msk.getMonth() + 1).padStart(2, '0');
+    const yyyy = msk.getFullYear();
+    const hh = String(msk.getHours()).padStart(2, '0');
+    const mm = String(msk.getMinutes()).padStart(2, '0');
+    const ss = String(msk.getSeconds()).padStart(2, '0');
+
+    const mainEl = document.getElementById('msk-clock-main');
+    if (mainEl) mainEl.innerText = `${hh}:${mm}:${ss} МСК · ${dd}.${mo}.${yyyy}`;
+      }
+      
+// --- СВАЙП МЕЖДУ ЭКРАНАМИ ---
+let swipeStartX = 0, swipeStartY = 0;
+const mainMenuEl = document.getElementById('main-menu');
+const lbScreenEl = document.getElementById('leaderboard-screen');
+const bpScreenEl = document.getElementById('battlepass-screen');
+
+function swipeStartHandler(e) {
+    swipeStartX = e.touches[0].clientX;
+    swipeStartY = e.touches[0].clientY;
+}
+
+mainMenuEl.addEventListener('touchstart', swipeStartHandler, {passive: true});
+mainMenuEl.addEventListener('touchend', function(e) {
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const dy = e.changedTouches[0].clientY - swipeStartY;
+    if (Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < -60) {
+        showLeaderboard();     // свайп влево — лидерборд
+    } else if (dx > 60) {
+        openBattlePass();      // свайп вправо — Батл Пасс
+    }
+}, {passive: true});
+
+lbScreenEl.addEventListener('touchstart', swipeStartHandler, {passive: true});
+lbScreenEl.addEventListener('touchend', function(e) {
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const dy = e.changedTouches[0].clientY - swipeStartY;
+    if (Math.abs(dx) < Math.abs(dy)) return;
+    if (dx > 60) {
+        lbScreenEl.classList.remove('visible');
+    }
+}, {passive: true});
+
+bpScreenEl.addEventListener('touchstart', swipeStartHandler, {passive: true});
+bpScreenEl.addEventListener('touchend', function(e) {
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const dy = e.changedTouches[0].clientY - swipeStartY;
+    if (Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < -60) {
+        closeBattlePass();
+    }
+}, {passive: true});
+      updateCupUI();
+        updateAchievePercent();
+        checkCombo();
+        loadSettings();
+        applyTheme();
+        updateLbHeader();
+        checkAchievements();
+      updateMskClock();
+setInterval(updateMskClock, 1000);
+      bpRefreshDaily();
+updateNewyearSkinVisibility();
+setInterval(updateBPTimers, 1000);
+      updateLocksUI();
+updateDailyRewardButton();
+setInterval(updateDailyTimers, 1000);
+    </script>
+</body>
+</html>
